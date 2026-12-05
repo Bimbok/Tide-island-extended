@@ -234,16 +234,19 @@ sudo_init() {
 package_install_conflict() {
   ((FORCE || DRY_RUN)) && return 0
 
-  if command -v pacman >/dev/null 2>&1 && pacman -Q tide-island >/dev/null 2>&1; then
-    die "the pacman/AUR tide-island package is installed; remove it first (e.g. sudo pacman -R tide-island) or use --force"
-  fi
-  if command -v dpkg-query >/dev/null 2>&1 \
-      && dpkg-query -W -f='${Status}' tide-island 2>/dev/null | grep -q 'install ok installed'; then
-    die "a dpkg-managed tide-island package is installed; remove it first (or use --force)"
-  fi
-  if command -v rpm >/dev/null 2>&1 && rpm -q tide-island >/dev/null 2>&1; then
-    die "an RPM-managed tide-island package is installed; remove it first (or use --force)"
-  fi
+  local pkg
+  for pkg in tide-island tide-island-extended; do
+    if command -v pacman >/dev/null 2>&1 && pacman -Q "$pkg" >/dev/null 2>&1; then
+      die "the pacman/AUR $pkg package is installed; remove it first (e.g. sudo pacman -R $pkg) or use --force"
+    fi
+    if command -v dpkg-query >/dev/null 2>&1 \
+        && dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then
+      die "a dpkg-managed $pkg package is installed; remove it first (or use --force)"
+    fi
+    if command -v rpm >/dev/null 2>&1 && rpm -q "$pkg" >/dev/null 2>&1; then
+      die "an RPM-managed $pkg package is installed; remove it first (or use --force)"
+    fi
+  done
 }
 
 is_package_installed() {
@@ -401,15 +404,15 @@ clean_build_dependencies() {
 pacman_install_dependencies() {
   local build_packages=(
     git base-devel cmake ninja pkgconf
-    vulkan-headers jemalloc cli11 spirv-tools
+    vulkan-headers jemalloc cli11 spirv-tools pam
   )
   local runtime_packages=(
     qt6-base qt6-declarative qt6-5compat qt6-wayland
     qt6-shadertools qt6-svg
     libdrm wayland wayland-protocols mesa
-    wireplumber pipewire libpulse
+    dbus wireplumber pipewire libpulse
     brightnessctl upower bluez bluez-utils
-    polkit zenity networkmanager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity xdg-utils networkmanager wl-clipboard cliphist power-profiles-daemon
     python psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -466,7 +469,7 @@ apt_install_dependencies() {
     qt6-wayland qt6-wayland-dev qt6-wayland-private-dev
     qt6-shadertools-dev libqt6svg6 libqt6svg6-dev
     libudev-dev libdrm-dev libwayland-dev wayland-protocols
-    libpipewire-0.3-dev
+    libpipewire-0.3-dev libpam0g-dev
     libgbm-dev vulkan-headers libjemalloc-dev libcli11-dev spirv-tools
   )
   local runtime_packages=(
@@ -474,7 +477,7 @@ apt_install_dependencies() {
     qml6-module-qtquick-controls qml6-module-qtquick-dialogs
     qt6-wayland libqt6svg6
     wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez
-    policykit-1 zenity network-manager wl-clipboard cliphist power-profiles-daemon
+    policykit-1 zenity xdg-utils network-manager wl-clipboard cliphist power-profiles-daemon
     python3 psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -531,13 +534,13 @@ dnf_install_dependencies() {
     qt6-qtdeclarative-devel qt6-qtwayland-devel
     qt6-qtshadertools-devel qt6-qtsvg-devel
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
-    pipewire-devel
+    pipewire-devel pam-devel
     mesa-libgbm-devel vulkan-headers jemalloc-devel cli11-devel spirv-tools-devel
   )
   local runtime_packages=(
     qt6-qt5compat
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools
-    polkit zenity NetworkManager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity xdg-utils NetworkManager wl-clipboard cliphist power-profiles-daemon
     python3 psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -592,13 +595,13 @@ zypper_install_dependencies() {
     qt6-base-devel qt6-declarative-devel qt6-wayland-devel
     qt6-shadertools-devel qt6-svg-devel
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
-    pipewire-devel
+    pipewire-devel pam-devel
     Mesa-libgbm-devel vulkan-headers libjemalloc-devel cli11-devel spirv-tools-devel
   )
   local runtime_packages=(
     qt6-qt5compat-imports
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez
-    polkit zenity NetworkManager wl-clipboard cliphist power-profiles-daemon
+    polkit zenity xdg-utils NetworkManager wl-clipboard cliphist power-profiles-daemon
     python3 psmisc cava
   )
   local packages=("${build_packages[@]}" "${runtime_packages[@]}")
@@ -796,7 +799,7 @@ build_quickshell() {
     -DCRASH_HANDLER=OFF \
     -DX11=OFF \
     -DSERVICE_PIPEWIRE=OFF \
-    -DSERVICE_PAM=OFF \
+    -DSERVICE_PAM=ON \
     -DSERVICE_POLKIT=OFF
   run cmake --build "$build_dir" --parallel
   run sudo cmake --install "$build_dir"
@@ -1017,7 +1020,9 @@ check_dependencies() {
   check_feature "brightnessctl" "brightnessctl" "Backlight brightness adjustment"
   check_power_profile
   check_feature "bluetoothctl" "bluez" "Bluetooth device pairing & control"
+  check_feature "rfkill" "util-linux" "Turns Bluetooth on when it is rfkill soft-blocked"
   check_feature "nmcli" "networkmanager" "Wi-Fi scanning & connection manager"
+  check_feature "xdg-open" "xdg-utils" "Open files, folders, and web links"
   check_feature "pkexec" "polkit" "Privileged elevation (faillock reset, battery limit)"
   check_feature "zenity" "zenity" "GUI dialog fallback prompt"
 
