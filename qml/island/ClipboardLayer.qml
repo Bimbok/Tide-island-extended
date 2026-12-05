@@ -209,9 +209,9 @@ FocusScope {
     function copyEntry(entry) {
         if (!entry || !entry.id)
             return;
-        // The layer is unloaded on close; a child Process could be killed
-        // before cliphist finishes restoring the selected item.
-        Quickshell.execDetached(["bash", root.helperScriptPath, "copy", String(entry.id)]);
+        // The layer is unloaded on close; launch in a standalone scope so
+        // cliphist finishes restoring the selected item cleanly.
+        SystemServices.launchDetached(["bash", root.helperScriptPath, "copy", String(entry.id)]);
         root.closeRequested();
     }
 

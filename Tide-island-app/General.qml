@@ -133,6 +133,25 @@ PagePanel {
 
                     SplitLine { width: parent.width }
 
+                    SwitchRow {
+                        title: "Above Fullscreen"
+                        description: "Keep the island visible above fullscreen windows using the overlay layer"
+                        keyName: "islandAboveFullscreen"
+                        fallbackValue: false
+                        width: parent.width
+                    }
+
+                    SplitLine { width: parent.width }
+
+                    OutputsRow {
+                        title: "Display Outputs"
+                        description: "Comma-separated monitor names (empty shows on all monitors)"
+                        keyName: "islandOutputs"
+                        width: parent.width
+                    }
+
+                    SplitLine { width: parent.width }
+
                     ConfigRow {
                         title: "Island Width"
                         description: "Width of island in clock mode"
@@ -572,6 +591,69 @@ PagePanel {
             if (numeric) {
                 field.text = String(root.saveInt(row.keyName, field.text, Number(row.fallbackText), row.minimumValue, row.maximumValue))
             }
+        }
+    }
+
+    component OutputsRow: Item {
+        id: row
+
+        property string title: ""
+        property string description: ""
+        property string keyName: "islandOutputs"
+
+        height: 49
+
+        Text {
+            id: labelTitle
+            text: row.title
+            font.family: Theme.textFontFamily
+            font.pixelSize: 18
+            color: Theme.textColor
+            anchors.top: parent.top
+            anchors.left: parent.left
+        }
+
+        Text {
+            text: row.description
+            font.family: Theme.textFontFamily
+            font.pixelSize: 14
+            anchors.top: labelTitle.bottom
+            anchors.topMargin: 5
+            anchors.left: labelTitle.left
+            width: Math.max(80, parent.width - field.width - 28)
+            color: Theme.subtleTextColor
+            elide: Text.ElideRight
+        }
+
+        ConfigTextField {
+            id: field
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 230
+            height: 36
+            placeholderText: "All outputs (e.g. eDP-1, DP-1)"
+
+            Component.onCompleted: {
+                const raw = ConfigStore.value(row.keyName, [])
+                if (Array.isArray(raw)) {
+                    text = raw.map(v => String(v).trim()).filter(v => v.length > 0).join(", ")
+                } else {
+                    text = ""
+                }
+            }
+
+            onAccepted: row.commit()
+            onEditingFinished: row.commit()
+        }
+
+        function commit() {
+            const parts = field.text.split(",").map(s => s.trim()).filter(s => s.length > 0)
+            field.text = parts.join(", ")
+            if (parts.length > 0)
+                ConfigStore.setValue(row.keyName, parts)
+            else
+                ConfigStore.remove(row.keyName)
+            ConfigStore.save()
         }
     }
 

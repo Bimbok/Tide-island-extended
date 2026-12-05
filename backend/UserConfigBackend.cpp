@@ -79,6 +79,23 @@ bool jsonBool(const QJsonObject &object, QLatin1String key, bool fallback)
     return value.isBool() ? value.toBool() : fallback;
 }
 
+QStringList jsonStringList(const QJsonObject &object, QLatin1String key)
+{
+    const QJsonValue value = object.value(key);
+    if (!value.isArray())
+        return {};
+    QStringList items;
+    const QJsonArray array = value.toArray();
+    for (const QJsonValue &entry : array) {
+        if (!entry.isString())
+            continue;
+        const QString trimmed = entry.toString().trimmed();
+        if (!trimmed.isEmpty())
+            items.append(trimmed);
+    }
+    return items;
+}
+
 template<typename Owner, typename T, typename Signal>
 void updateField(Owner *owner, T &field, T nextValue, Signal signal)
 {
@@ -385,6 +402,16 @@ int UserConfigBackend::islandBackgroundOpacity() const
 bool UserConfigBackend::islandBlurEnabled() const
 {
     return m_islandBlurEnabled;
+}
+
+bool UserConfigBackend::islandAboveFullscreen() const
+{
+    return m_islandAboveFullscreen;
+}
+
+QStringList UserConfigBackend::islandOutputs() const
+{
+    return m_islandOutputs;
 }
 
 int UserConfigBackend::islandHeight() const
@@ -859,6 +886,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_islandWidth, jsonInt(configObject, QLatin1String("islandWidth"), 140), &UserConfigBackend::islandWidthChanged);
     updateField(this, m_islandBackgroundOpacity, jsonBoundedInt(configObject, QLatin1String("islandBackgroundOpacity"), 60, 0, 100), &UserConfigBackend::islandBackgroundOpacityChanged);
     updateField(this, m_islandBlurEnabled, jsonBool(configObject, QLatin1String("islandBlurEnabled"), true), &UserConfigBackend::islandBlurEnabledChanged);
+    updateField(this, m_islandAboveFullscreen, jsonBool(configObject, QLatin1String("islandAboveFullscreen"), false), &UserConfigBackend::islandAboveFullscreenChanged);
+    updateField(this, m_islandOutputs, jsonStringList(configObject, QLatin1String("islandOutputs")), &UserConfigBackend::islandOutputsChanged);
     updateField(this, m_islandHeight, jsonInt(configObject, QLatin1String("islandHeight"), 38), &UserConfigBackend::islandHeightChanged);
     updateField(this, m_islandExclusiveZone, jsonBoundedInt(configObject, QLatin1String("islandExclusiveZone"), 45, 0, 1000), &UserConfigBackend::islandExclusiveZoneChanged);
     updateField(this, m_islandTopMargin, jsonBoundedInt(configObject, QLatin1String("islandTopMargin"), 4, 0, 1000), &UserConfigBackend::islandTopMarginChanged);

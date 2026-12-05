@@ -152,6 +152,45 @@ private slots:
                  qPrintable(runtime.configError()));
         QCOMPARE(runtime.wallpaperCustomCommand(), QString());
     }
+
+    void islandAboveFullscreenIsOffUnlessTrue() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        QVERIFY(writeConfig(directory.path(), "{}"));
+
+        UserConfigBackend runtime;
+        QCOMPARE(runtime.islandAboveFullscreen(), false);
+        QSignalSpy changed(&runtime, &UserConfigBackend::islandAboveFullscreenChanged);
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandAboveFullscreen\": true}"));
+        runtime.reload();
+        QCOMPARE(runtime.islandAboveFullscreen(), true);
+        QCOMPARE(changed.count(), 1);
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandAboveFullscreen\": \"true\"}"));
+        runtime.reload();
+        QCOMPARE(runtime.islandAboveFullscreen(), false);
+        QCOMPARE(changed.count(), 2);
+    }
+
+    void islandOutputsKeepsTheNamedOutputs() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        QVERIFY(writeConfig(directory.path(), "{}"));
+
+        UserConfigBackend runtime;
+        QVERIFY(runtime.islandOutputs().isEmpty());
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandOutputs\": [\" eDP-1 \", \"\", 3, \"HDMI-A-1\"]}"));
+        runtime.reload();
+        QCOMPARE(runtime.islandOutputs(), (QStringList{"eDP-1", "HDMI-A-1"}));
+
+        QVERIFY(writeConfig(directory.path(), "{\"islandOutputs\": \"eDP-1\"}"));
+        runtime.reload();
+        QVERIFY(runtime.islandOutputs().isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(UserConfigBackendTests)

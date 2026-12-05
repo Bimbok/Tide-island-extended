@@ -345,7 +345,8 @@ PanelWindow {
     Component.onCompleted: root.retainedWindowHeight = root.requestedWindowHeight
 
     exclusiveZone: Math.ceil(root.baseExclusiveZone * root.exclusiveZoneProgress)
-    WlrLayershell.layer: islandContainer.wallpaperPickerLayerVisible
+    WlrLayershell.layer: root.userConfig.islandAboveFullscreen
+        || islandContainer.wallpaperPickerLayerVisible
         || islandContainer.applicationLauncherLayerVisible
         || islandContainer.spotlightLayerVisible
         || islandContainer.fileShelfLayerVisible
@@ -3862,7 +3863,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, 0.86)
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100.0)
                 border.width: 1
                 border.color: StyleTokens.surfaceBorder
 
@@ -4128,7 +4129,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 2
                 radius: width / 2
-                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, 0.86)
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100.0)
                 border.width: 1
                 border.color: StyleTokens.surfaceBorder
                 antialiasing: true

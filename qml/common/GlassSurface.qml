@@ -6,7 +6,7 @@ import IslandBackend
 Rectangle {
     id: root
 
-    property real materialOpacity: 0.82
+    property real materialOpacity: UserConfig.islandBackgroundOpacity / 100.0
     property color tint: StyleTokens.panel
 
     radius: StyleTokens.radiusPanel

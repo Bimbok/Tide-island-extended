@@ -1,4 +1,5 @@
 #include "SystemGlanceBackend.h"
+#include "../common/ScopedLaunch.h"
 
 #include <QDir>
 #include <QFile>
@@ -609,19 +610,19 @@ void SystemGlanceBackend::lockScreen()
     // Prefer Tide Island native lockscreen
     const QString tideIsland = QStandardPaths::findExecutable(QStringLiteral("tide-island"));
     if (!tideIsland.isEmpty()) {
-        QProcess::startDetached(tideIsland, {QStringLiteral("--lock")});
+        ScopedLaunch::startDetached({tideIsland, QStringLiteral("--lock")});
         return;
     }
 
     // Try external lock helpers as fallback
     if (!QStandardPaths::findExecutable(QStringLiteral("hyprlock")).isEmpty()) {
-        QProcess::startDetached(QStringLiteral("hyprlock"), {});
+        ScopedLaunch::startDetached({QStringLiteral("hyprlock")});
     } else if (!QStandardPaths::findExecutable(QStringLiteral("swaylock")).isEmpty()) {
-        QProcess::startDetached(QStringLiteral("swaylock"), {});
+        ScopedLaunch::startDetached({QStringLiteral("swaylock")});
     } else if (!QStandardPaths::findExecutable(QStringLiteral("waylock")).isEmpty()) {
-        QProcess::startDetached(QStringLiteral("waylock"), {});
+        ScopedLaunch::startDetached({QStringLiteral("waylock")});
     } else {
-        QProcess::startDetached(QStringLiteral("loginctl"), {QStringLiteral("lock-session")});
+        ScopedLaunch::startDetached({QStringLiteral("loginctl"), QStringLiteral("lock-session")});
     }
 }
 
@@ -695,7 +696,7 @@ void SystemGlanceBackend::openAvatarDirectory()
             dir = fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath();
         }
     }
-    QProcess::startDetached(QStringLiteral("xdg-open"), {dir});
+    ScopedLaunch::startDetached({QStringLiteral("xdg-open"), dir});
 }
 
 void SystemGlanceBackend::updateKernelStats()
@@ -1261,5 +1262,5 @@ void SystemGlanceBackend::launchUpdateTerminal()
         args = {QStringLiteral("-e"), QStringLiteral("sh"), QStringLiteral("-c"), updateCmd};
     }
 
-    QProcess::startDetached(term, args);
+    ScopedLaunch::startDetached(QStringList{term} + args);
 }

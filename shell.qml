@@ -1078,7 +1078,20 @@ Scope {
     Variants {
         id: panelVariants
 
-        model: Quickshell.screens
+        // Limit islands (and their popups, OSD, and notifications) to named outputs.
+        // Falls back to all connected screens when empty or when none match.
+        model: {
+            const screens = Quickshell.screens;
+            const wanted = UserConfig.islandOutputs;
+            if (!wanted || wanted.length === 0)
+                return screens;
+            const matched = [];
+            for (let index = 0; index < screens.length; index++) {
+                if (wanted.indexOf(screens[index].name) !== -1)
+                    matched.push(screens[index]);
+            }
+            return matched.length > 0 ? matched : screens;
+        }
 
         DynamicIslandWindow {
             required property var modelData

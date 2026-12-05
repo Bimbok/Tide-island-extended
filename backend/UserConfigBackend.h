@@ -63,6 +63,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(int islandPositionX READ islandPositionX NOTIFY islandPositionXChanged FINAL)
     Q_PROPERTY(int islandBackgroundOpacity READ islandBackgroundOpacity NOTIFY islandBackgroundOpacityChanged FINAL)
     Q_PROPERTY(bool islandBlurEnabled READ islandBlurEnabled NOTIFY islandBlurEnabledChanged FINAL)
+    Q_PROPERTY(bool islandAboveFullscreen READ islandAboveFullscreen NOTIFY islandAboveFullscreenChanged FINAL)
+    Q_PROPERTY(QStringList islandOutputs READ islandOutputs NOTIFY islandOutputsChanged FINAL)
     Q_PROPERTY(int bodyFontSize READ bodyFontSize NOTIFY bodyFontSizeChanged FINAL)
     Q_PROPERTY(int titleFontSize READ titleFontSize NOTIFY titleFontSizeChanged FINAL)
     Q_PROPERTY(int iconFontSize READ iconFontSize NOTIFY iconFontSizeChanged FINAL)
@@ -139,6 +141,8 @@ public:
     int islandPositionX() const;
     int islandBackgroundOpacity() const;
     bool islandBlurEnabled() const;
+    bool islandAboveFullscreen() const;
+    QStringList islandOutputs() const;
     int bodyFontSize() const;
     int titleFontSize() const;
     int iconFontSize() const;
@@ -227,6 +231,8 @@ signals:
     void islandPositionXChanged();
     void islandBackgroundOpacityChanged();
     void islandBlurEnabledChanged();
+    void islandAboveFullscreenChanged();
+    void islandOutputsChanged();
     void bodyFontSizeChanged();
     void titleFontSizeChanged();
     void iconFontSizeChanged();
@@ -303,6 +309,8 @@ private:
     int m_islandWidth = 140;
     int m_islandBackgroundOpacity = 60;
     bool m_islandBlurEnabled = true;
+    bool m_islandAboveFullscreen = false;
+    QStringList m_islandOutputs;
     int m_islandHeight = 38;
     int m_islandExclusiveZone = 45;
     int m_islandTopMargin = 4;
