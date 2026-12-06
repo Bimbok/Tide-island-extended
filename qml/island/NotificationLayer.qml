@@ -1020,7 +1020,7 @@ Item {
                         Image {
                             id: imageAttachment
                             anchors.fill: parent
-                            source: root.imagePath
+                            source: root.hasImageAttachment ? root.imagePath : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             sourceSize: Qt.size(440, 200)
