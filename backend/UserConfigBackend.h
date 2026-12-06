@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqml.h>
 
+class QJsonValue;
+
 class UserConfigBackend final : public QObject {
     Q_OBJECT
     QML_NAMED_ELEMENT(UserConfig)
@@ -89,6 +91,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(QString lockscreenPamService READ lockscreenPamService WRITE setLockscreenPamService NOTIFY lockscreenPamServiceChanged FINAL)
     Q_PROPERTY(QString lockscreenWallpaperPath READ lockscreenWallpaperPath WRITE setLockscreenWallpaperPath NOTIFY lockscreenWallpaperPathChanged FINAL)
     Q_PROPERTY(bool lockscreenBlur READ lockscreenBlur WRITE setLockscreenBlur NOTIFY lockscreenBlurChanged FINAL)
+    Q_PROPERTY(bool dndEnabled READ dndEnabled WRITE setDndEnabled NOTIFY dndEnabledChanged FINAL)
+    Q_PROPERTY(bool dndAllowCritical READ dndAllowCritical WRITE setDndAllowCritical NOTIFY dndAllowCriticalChanged FINAL)
 
 public:
     explicit UserConfigBackend(QObject *parent = nullptr);
@@ -174,6 +178,11 @@ public:
     void setLockscreenWallpaperPath(const QString &path);
     bool lockscreenBlur() const;
     void setLockscreenBlur(bool enabled);
+    bool dndEnabled() const;
+    Q_INVOKABLE void setDndEnabled(bool enabled);
+    Q_INVOKABLE void toggleDnd();
+    bool dndAllowCritical() const;
+    Q_INVOKABLE void setDndAllowCritical(bool enabled);
     void setDefaultWallpaperPath(const QString &path);
     void setDefaultTlpSudoPassword(const QString &password);
 
@@ -255,11 +264,15 @@ signals:
     void lockscreenPamServiceChanged();
     void lockscreenWallpaperPathChanged();
     void lockscreenBlurChanged();
+    void dndEnabledChanged();
+    void dndAllowCriticalChanged();
 
 private:
     void scheduleReload();
     void loadConfig();
     void updateWatchedPaths();
+    void persistJsonSetting(const QString &key, const QJsonValue &value);
+    void setPersistedBool(bool &member, bool value, const QString &key, void (UserConfigBackend::*changedSignal)());
     QString configHome() const;
 
     QString m_userConfigPath;
@@ -337,6 +350,8 @@ private:
     QString m_lockscreenPamService = QStringLiteral("login");
     QString m_lockscreenWallpaperPath;
     bool m_lockscreenBlur = true;
+    bool m_dndEnabled = false;
+    bool m_dndAllowCritical = true;
 
     QFileSystemWatcher m_watcher;
     QTimer m_reloadTimer;

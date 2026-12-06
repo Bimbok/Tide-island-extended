@@ -65,7 +65,7 @@ Rectangle {
             width: parent.width
         }
 
-        SplitLine { width: parent.width }
+        ConfigSplitLine { width: parent.width }
 
         PathRow {
             title: "Wallpaper Library"
@@ -77,9 +77,9 @@ Rectangle {
             width: parent.width
         }
 
-        SplitLine { width: parent.width }
+        ConfigSplitLine { width: parent.width }
 
-        ToggleRow {
+        ConfigSwitchRow {
             title: "Pywal"
             description: "Run wal -n -i after the wallpaper command succeeds"
             keyName: "wallpaperPywalEnabled"
@@ -88,7 +88,7 @@ Rectangle {
             width: parent.width
         }
 
-        SplitLine { width: parent.width }
+        ConfigSplitLine { width: parent.width }
 
         Item {
             width: parent.width
@@ -112,9 +112,9 @@ Rectangle {
             }
         }
 
-        SplitLine { width: parent.width }
+        ConfigSplitLine { width: parent.width }
 
-        ToggleRow {
+        ConfigSwitchRow {
             title: "Enable Custom Command"
             description: "Use a bash script instead of the built-in wallpaper apply flow"
             keyName: "wallpaperCustomCommandEnabled"
@@ -122,7 +122,7 @@ Rectangle {
             width: parent.width
         }
 
-        SplitLine { width: parent.width }
+        ConfigSplitLine { width: parent.width }
 
         ScriptRow {
             title: "Custom Command"
@@ -153,11 +153,6 @@ Rectangle {
     }
 
     property var pathRowForDialog: null
-
-    component SplitLine: Rectangle {
-        height: 1
-        color: Theme.splitLineColor
-    }
 
     component PathRow: Item {
         id: row
@@ -236,52 +231,6 @@ Rectangle {
 
         function commit() {
             root.saveText(row.keyName, field.text)
-        }
-    }
-
-    component ToggleRow: Item {
-        id: row
-
-        property string title: ""
-        property string description: ""
-        property string keyName: ""
-        property bool fallbackValue: false
-        property bool blocked: false
-
-        enabled: !blocked
-        opacity: blocked ? 0.46 : 1
-        height: 49
-
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.animationDuration }
-        }
-
-        Text {
-            id: rowTitle
-            text: row.title
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.left: parent.left
-            anchors.top: parent.top
-        }
-
-        Text {
-            text: row.description
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            color: Theme.subtleTextColor
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-        }
-
-        StyledSwitch {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.boolValue(row.keyName, row.fallbackValue)
-
-            onToggled: root.saveBool(row.keyName, checked)
         }
     }
 
@@ -623,64 +572,6 @@ Rectangle {
             onActivated: {
                 if (ready)
                     root.saveText("wallpaperTransitionType", currentText)
-            }
-        }
-    }
-
-    component StyledSwitch: Item {
-        id: control
-
-        signal toggled
-
-        property bool checked: false
-
-        width: 48
-        height: 26
-
-        Rectangle {
-            id: track
-
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40
-            height: 24
-            radius: 12
-            color: control.checked ? Theme.accentColor : Theme.componentBgColor
-            border.width: 1
-            border.color: control.checked ? Theme.accentColor : Theme.inputBorderColor
-
-            Behavior on color {
-                ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        Rectangle {
-            id: knob
-
-            width: 18
-            height: 18
-            radius: 9
-            x: control.checked ? 22 : 6
-            y: 3
-            color: Theme.cardBgColor
-            border.width: 0
-
-            Behavior on x {
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-
-        }
-
-        MouseArea {
-            id: mouseArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-
-            onClicked: {
-                control.checked = !control.checked
-                control.toggled()
             }
         }
     }

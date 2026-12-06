@@ -205,6 +205,15 @@ Item {
             icon: "\uf0e7",
             category: "System Action",
             keywords: ["battery", "power", "performance", "perf", "high", "speed", "fast", "ac", "profile", "turbo"]
+        },
+        {
+            id: "action:dnd",
+            key: "dnd",
+            title: "Do Not Disturb",
+            subtitle: "Toggle Silent mode and suppress notification popups",
+            icon: "\uf1f6",
+            category: "System Action",
+            keywords: ["dnd", "do not disturb", "silent", "focus", "mute", "notifications", "quiet"]
         }
     ]
 

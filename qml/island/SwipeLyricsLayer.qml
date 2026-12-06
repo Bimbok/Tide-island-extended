@@ -1,6 +1,7 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
 import IslandBackend
+import "../common"
 
 Item {
     id: root
@@ -19,6 +20,8 @@ Item {
     property bool showCondition: false
     property bool showSecondaryText: true
     property bool recordingActive: false
+    property bool dndActive: false
+    property int unreadCount: 0
     property bool cavaEnabled: activeConfig && activeConfig.lyricsCavaEnabled !== undefined ? activeConfig.lyricsCavaEnabled : true
     property real transitionProgress: 0
     property int textPixelSize: userConfig.bodyFontSize
@@ -58,6 +61,10 @@ Item {
     readonly property real timeRecordingDotX: Math.max(
         4,
         timeX + (textWidth - visibleTimeWidth) / 2 - recordingDotSpacing - timeRecordingIndicator.width
+    )
+    readonly property real timeRightIndicatorX: Math.min(
+        width - dndStatusRow.width - 6,
+        timeX + (textWidth + visibleTimeWidth) / 2 + 8
     )
     readonly property real preferredWidth: Math.max(
         minimumWidth,
@@ -309,5 +316,36 @@ Item {
         contentOpacity: 1 - root.clampedProgress
         x: root.timeRecordingDotX
         anchors.verticalCenter: parent.verticalCenter
+    }
+
+    Row {
+        id: dndStatusRow
+        visible: (root.dndActive || root.unreadCount > 0)
+            && root.showSecondaryText
+            && root.timeText !== ""
+            && root.clampedProgress < 0.001
+        opacity: 1 - root.clampedProgress
+        x: root.timeRightIndicatorX
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 5
+
+        DndBellIcon {
+            visible: root.dndActive
+            iconScale: 0.5
+            slashProgress: 1.0
+            strokeColor: StyleTokens.accent
+            bellStrokeWidth: 2.2
+            slashStrokeWidth: 2.4
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Rectangle {
+            visible: root.unreadCount > 0
+            width: 6
+            height: 6
+            radius: 3
+            color: StyleTokens.accent
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 }

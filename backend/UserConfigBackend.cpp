@@ -496,21 +496,7 @@ bool UserConfigBackend::lyricsCavaEnabled() const
 
 void UserConfigBackend::setLyricsCavaEnabled(bool enabled)
 {
-    if (m_lyricsCavaEnabled == enabled) return;
-    m_lyricsCavaEnabled = enabled;
-    emit lyricsCavaEnabledChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lyricsCavaEnabled"), enabled);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    setPersistedBool(m_lyricsCavaEnabled, enabled, QStringLiteral("lyricsCavaEnabled"), &UserConfigBackend::lyricsCavaEnabledChanged);
 }
 
 bool UserConfigBackend::privacyCameraBubbleEnabled() const
@@ -542,24 +528,7 @@ void UserConfigBackend::setAvatarPath(const QString &path)
 
     m_avatarPath = clean;
     emit avatarPathChanged();
-
-    // Persist to userconfig.json
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    if (clean.isEmpty()) {
-        obj.remove(QStringLiteral("avatarPath"));
-    } else {
-        obj.insert(QStringLiteral("avatarPath"), clean);
-    }
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    persistJsonSetting(QStringLiteral("avatarPath"), clean.isEmpty() ? QJsonValue() : QJsonValue(clean));
 }
 
 void UserConfigBackend::setIslandStyle(const QString &style)
@@ -573,100 +542,31 @@ void UserConfigBackend::setIslandStyle(const QString &style)
 
     m_islandStyle = normalized;
     emit islandStyleChanged();
-
-    // Persist to userconfig.json
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("islandStyle"), normalized);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    persistJsonSetting(QStringLiteral("islandStyle"), normalized);
 }
 
 bool UserConfigBackend::lockscreenEnabled() const { return m_lockscreenEnabled; }
 void UserConfigBackend::setLockscreenEnabled(bool enabled)
 {
-    if (m_lockscreenEnabled == enabled) return;
-    m_lockscreenEnabled = enabled;
-    emit lockscreenEnabledChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lockscreenEnabled"), enabled);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    setPersistedBool(m_lockscreenEnabled, enabled, QStringLiteral("lockscreenEnabled"), &UserConfigBackend::lockscreenEnabledChanged);
 }
 
 bool UserConfigBackend::lockscreenMedia() const { return m_lockscreenMedia; }
 void UserConfigBackend::setLockscreenMedia(bool enabled)
 {
-    if (m_lockscreenMedia == enabled) return;
-    m_lockscreenMedia = enabled;
-    emit lockscreenMediaChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lockscreenMedia"), enabled);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    setPersistedBool(m_lockscreenMedia, enabled, QStringLiteral("lockscreenMedia"), &UserConfigBackend::lockscreenMediaChanged);
 }
 
 bool UserConfigBackend::lockscreenPowerActions() const { return m_lockscreenPowerActions; }
 void UserConfigBackend::setLockscreenPowerActions(bool enabled)
 {
-    if (m_lockscreenPowerActions == enabled) return;
-    m_lockscreenPowerActions = enabled;
-    emit lockscreenPowerActionsChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lockscreenPowerActions"), enabled);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    setPersistedBool(m_lockscreenPowerActions, enabled, QStringLiteral("lockscreenPowerActions"), &UserConfigBackend::lockscreenPowerActionsChanged);
 }
 
 bool UserConfigBackend::lockscreenShowBattery() const { return m_lockscreenShowBattery; }
 void UserConfigBackend::setLockscreenShowBattery(bool enabled)
 {
-    if (m_lockscreenShowBattery == enabled) return;
-    m_lockscreenShowBattery = enabled;
-    emit lockscreenShowBatteryChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lockscreenShowBattery"), enabled);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    setPersistedBool(m_lockscreenShowBattery, enabled, QStringLiteral("lockscreenShowBattery"), &UserConfigBackend::lockscreenShowBatteryChanged);
 }
 
 QString UserConfigBackend::lockscreenPamService() const { return m_lockscreenPamService; }
@@ -676,18 +576,7 @@ void UserConfigBackend::setLockscreenPamService(const QString &service)
     if (clean.isEmpty() || m_lockscreenPamService == clean) return;
     m_lockscreenPamService = clean;
     emit lockscreenPamServiceChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    obj.insert(QStringLiteral("lockscreenPamService"), clean);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    persistJsonSetting(QStringLiteral("lockscreenPamService"), clean);
 }
 
 QString UserConfigBackend::lockscreenWallpaperPath() const { return m_lockscreenWallpaperPath; }
@@ -697,37 +586,65 @@ void UserConfigBackend::setLockscreenWallpaperPath(const QString &path)
     if (m_lockscreenWallpaperPath == clean) return;
     m_lockscreenWallpaperPath = clean;
     emit lockscreenWallpaperPathChanged();
-    QFile file(m_userConfigPath);
-    QJsonObject obj;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
-        file.close();
-    }
-    if (clean.isEmpty())
-        obj.remove(QStringLiteral("lockscreenWallpaperPath"));
-    else
-        obj.insert(QStringLiteral("lockscreenWallpaperPath"), clean);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        file.close();
-    }
+    persistJsonSetting(QStringLiteral("lockscreenWallpaperPath"), clean.isEmpty() ? QJsonValue() : QJsonValue(clean));
 }
 
 bool UserConfigBackend::lockscreenBlur() const { return m_lockscreenBlur; }
 void UserConfigBackend::setLockscreenBlur(bool enabled)
 {
-    if (m_lockscreenBlur == enabled) return;
-    m_lockscreenBlur = enabled;
-    emit lockscreenBlurChanged();
+    setPersistedBool(m_lockscreenBlur, enabled, QStringLiteral("lockscreenBlur"), &UserConfigBackend::lockscreenBlurChanged);
+}
+
+bool UserConfigBackend::dndEnabled() const { return m_dndEnabled; }
+void UserConfigBackend::setDndEnabled(bool enabled)
+{
+    setPersistedBool(m_dndEnabled, enabled, QStringLiteral("dndEnabled"), &UserConfigBackend::dndEnabledChanged);
+}
+
+void UserConfigBackend::toggleDnd()
+{
+    setDndEnabled(!m_dndEnabled);
+}
+
+bool UserConfigBackend::dndAllowCritical() const { return m_dndAllowCritical; }
+void UserConfigBackend::setDndAllowCritical(bool enabled)
+{
+    setPersistedBool(m_dndAllowCritical, enabled, QStringLiteral("dndAllowCritical"), &UserConfigBackend::dndAllowCriticalChanged);
+}
+
+void UserConfigBackend::setPersistedBool(
+    bool &member,
+    bool value,
+    const QString &key,
+    void (UserConfigBackend::*changedSignal)())
+{
+    if (member == value)
+        return;
+
+    member = value;
+    emit (this->*changedSignal)();
+    persistJsonSetting(key, value);
+}
+
+void UserConfigBackend::persistJsonSetting(const QString &key, const QJsonValue &value)
+{
+    const QString parentDir = QFileInfo(m_userConfigPath).absolutePath();
+    if (!parentDir.isEmpty())
+        QDir().mkpath(parentDir);
+
     QFile file(m_userConfigPath);
     QJsonObject obj;
     if (file.open(QIODevice::ReadOnly)) {
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (doc.isObject()) obj = doc.object();
+        const QByteArray stripped = JsonComments::strip(file.readAll());
+        const QJsonDocument doc = QJsonDocument::fromJson(stripped);
+        if (doc.isObject())
+            obj = doc.object();
         file.close();
     }
-    obj.insert(QStringLiteral("lockscreenBlur"), enabled);
+    if (value.isNull() || value.isUndefined())
+        obj.remove(key);
+    else
+        obj.insert(key, value);
     if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
         file.close();
@@ -968,6 +885,8 @@ void UserConfigBackend::loadConfig()
     updateField(this, m_lockscreenPamService, jsonString(configObject, QLatin1String("lockscreenPamService"), QStringLiteral("login")), &UserConfigBackend::lockscreenPamServiceChanged);
     updateField(this, m_lockscreenWallpaperPath, jsonString(configObject, QLatin1String("lockscreenWallpaperPath"), QString()), &UserConfigBackend::lockscreenWallpaperPathChanged);
     updateField(this, m_lockscreenBlur, jsonBool(configObject, QLatin1String("lockscreenBlur"), true), &UserConfigBackend::lockscreenBlurChanged);
+    updateField(this, m_dndEnabled, jsonBool(configObject, QLatin1String("dndEnabled"), false), &UserConfigBackend::dndEnabledChanged);
+    updateField(this, m_dndAllowCritical, jsonBool(configObject, QLatin1String("dndAllowCritical"), true), &UserConfigBackend::dndAllowCriticalChanged);
 
     updateWatchedPaths();
 }

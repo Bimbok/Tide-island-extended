@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import IslandBackend
+import "../common"
 
 Item {
     id: root

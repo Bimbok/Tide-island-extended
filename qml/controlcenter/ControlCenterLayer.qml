@@ -107,8 +107,7 @@ Item {
     property bool nightLightBusy: false
     property int nightLightTemperature: 4500
     readonly property bool hyprlandNightLight: CompositorBackend.compositor === "hyprland"
-    property bool focusEnabled: false
-    property bool focusBusy: false
+    readonly property bool focusEnabled: userConfig ? userConfig.dndEnabled : false
 
     property string wifiLocalInfoMessage: ""
     property string wifiLocalError: ""
@@ -458,14 +457,11 @@ Item {
     }
 
     function toggleFocus() {
-        if (focusBusy)
+        if (!userConfig)
             return;
 
-        focusBusy = true;
-        if (focusEnabled)
-            focusDisableProcess.running = true;
-        else
-            focusEnableProcess.running = true;
+        userConfig.setDndEnabled(!userConfig.dndEnabled);
+        focusModeChanged(userConfig.dndEnabled);
     }
 
     function clearWifiPrompt() {
@@ -1374,7 +1370,6 @@ Item {
         SystemServices.requestVolume();
         SystemServices.requestMicVolume();
         refreshBatteryModeState();
-        focusStateProcess.running = true;
     }
 
     Behavior on opacity {
@@ -1418,20 +1413,6 @@ Item {
             id: batteryDrawerProgressAnimation
             duration: 240
             easing.type: Easing.OutCubic
-        }
-    }
-
-    Process {
-        id: focusStateProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client --get-dnd; fi"]
-        running: false
-
-        stdout: SplitParser {
-            onRead: function(line) {
-                const enabled = line.trim().toLowerCase() === "true";
-                controlCenter.focusEnabled = enabled;
-                controlCenter.focusModeChanged(enabled);
-            }
         }
     }
 
@@ -1508,34 +1489,6 @@ Item {
                         : "Install gammastep to use Night Light.");
             else
                 controlCenter.requestNotification("Night Light", "Night Light disabled", "");
-        }
-    }
-
-    Process {
-        id: focusEnableProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client -dn; else exit 127; fi"]
-        running: false
-
-        onExited: function(exitCode) {
-            controlCenter.focusBusy = false;
-            controlCenter.focusEnabled = exitCode === 0;
-            controlCenter.focusModeChanged(controlCenter.focusEnabled);
-            if (exitCode === 0)
-                controlCenter.requestNotification("Focus", "Focus enabled", "Notifications paused");
-        }
-    }
-
-    Process {
-        id: focusDisableProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client -df; else exit 127; fi"]
-        running: false
-
-        onExited: function(exitCode) {
-            controlCenter.focusBusy = false;
-            controlCenter.focusEnabled = false;
-            controlCenter.focusModeChanged(false);
-            if (exitCode === 0)
-                controlCenter.requestNotification("Focus", "Focus disabled", "");
         }
     }
 
@@ -2391,7 +2344,6 @@ Item {
                     MouseArea {
                         id: focusButtonMouse
                         anchors.fill: parent
-                        enabled: !controlCenter.focusBusy
                         hoverEnabled: true
                         onClicked: controlCenter.toggleFocus()
                     }
@@ -2403,49 +2355,17 @@ Item {
                         width: parent.width
                         height: quickTogglesCard.toggleIconBoxHeight
 
-                        Shape {
+                        DndBellIcon {
                             id: focusIcon
                             anchors.centerIn: parent
-                            width: 24
-                            height: 24
-                            scale: focusButtonMouse.pressed ? 0.94 : 1.0
-                            opacity: controlCenter.focusBusy ? 0.5 : 1.0
-                            preferredRendererType: Shape.CurveRenderer
+                            iconScale: focusButtonMouse.pressed ? 0.94 : 1.0
+                            slashProgress: focusButton.slashProgress
+                            strokeColor: focusButton.iconColor
 
-                            Behavior on scale {
+                            Behavior on iconScale {
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            ShapePath {
-                                fillColor: StyleTokens.transparent
-                                strokeColor: focusButton.iconColor
-                                strokeWidth: 2
-                                capStyle: ShapePath.RoundCap
-                                joinStyle: ShapePath.RoundJoin
-
-                                PathSvg {
-                                    path: "M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"
-                                }
-                            }
-
-                            ShapePath {
-                                fillColor: StyleTokens.transparent
-                                strokeColor: focusButton.iconColor
-                                strokeWidth: 2.1
-                                capStyle: ShapePath.RoundCap
-                                joinStyle: ShapePath.RoundJoin
-
-                                PathMove {
-                                    x: 1
-                                    y: 1
-                                }
-
-                                PathLine {
-                                    x: 1 + 22 * focusButton.slashProgress
-                                    y: 1 + 22 * focusButton.slashProgress
                                 }
                             }
                         }
@@ -2462,7 +2382,6 @@ Item {
                         font.family: textFontFamily
                         font.weight: Font.Medium
                         elide: Text.ElideRight
-                        opacity: controlCenter.focusBusy ? 0.5 : 1.0
                     }
                 }
 

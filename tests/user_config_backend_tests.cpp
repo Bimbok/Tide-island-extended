@@ -191,6 +191,36 @@ private slots:
         runtime.reload();
         QVERIFY(runtime.islandOutputs().isEmpty());
     }
+
+    void dndPersistsAndRespectsCriticalSetting() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        qputenv("XDG_CONFIG_HOME", directory.path().toUtf8());
+        QVERIFY(writeConfig(directory.path(), "{\"islandWidth\": 210}"));
+
+        UserConfigBackend runtime;
+        QCOMPARE(runtime.dndEnabled(), false);
+        QCOMPARE(runtime.dndAllowCritical(), true);
+
+        QSignalSpy dndSpy(&runtime, &UserConfigBackend::dndEnabledChanged);
+        QSignalSpy criticalSpy(&runtime, &UserConfigBackend::dndAllowCriticalChanged);
+
+        runtime.toggleDnd();
+        QCOMPARE(runtime.dndEnabled(), true);
+        QCOMPARE(dndSpy.count(), 1);
+
+        runtime.setDndAllowCritical(false);
+        QCOMPARE(runtime.dndAllowCritical(), false);
+        QCOMPARE(criticalSpy.count(), 1);
+
+        UserConfigBackend reloaded;
+        QCOMPARE(reloaded.islandWidth(), 210);
+        QCOMPARE(reloaded.dndEnabled(), true);
+        QCOMPARE(reloaded.dndAllowCritical(), false);
+
+        reloaded.toggleDnd();
+        QCOMPARE(reloaded.dndEnabled(), false);
+    }
 };
 
 QTEST_GUILESS_MAIN(UserConfigBackendTests)

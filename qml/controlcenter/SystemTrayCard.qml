@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import IslandBackend
+import "../common"
 
 Item {
     id: root

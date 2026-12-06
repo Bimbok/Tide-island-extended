@@ -21,12 +21,28 @@ Scope {
     readonly property bool cameraActive: SystemServices.cameraActive
     readonly property bool privacyActive: SystemServices.privacyActive
     readonly property var activePrivacyApps: SystemServices.activePrivacyApps
-    property bool focusEnabled: false
+    readonly property bool focusEnabled: userConfig ? userConfig.dndEnabled : false
     property bool nightLightEnabled: false
     property bool shuttingDown: false
     property bool islandAutoHideRuntimeEnabled: true
 
     readonly property var userConfig: UserConfig
+
+    function setDndEnabled(enabled) {
+        if (userConfig && userConfig.setDndEnabled)
+            userConfig.setDndEnabled(!!enabled);
+        return focusEnabled ? "enabled" : "disabled";
+    }
+
+    function toggleDnd() {
+        if (userConfig && userConfig.toggleDnd)
+            userConfig.toggleDnd();
+        return focusEnabled ? "enabled" : "disabled";
+    }
+
+    function dndStatus() {
+        return focusEnabled ? "enabled" : "disabled";
+    }
     readonly property string clipboardHelperScriptPath: {
         const candidate = Qt.resolvedUrl("scripts/cliphist-helper.sh").toString();
         return candidate.startsWith("file://")
@@ -85,9 +101,6 @@ Scope {
     }
 
     function showNotificationAll(id, appName, appIcon, summary, body, actions, imagePath, urgency, senderPid) {
-        if (focusEnabled)
-            return;
-
         shellRoot.forEachWindow((window) => {
             if (window && window.showNotification)
                 window.showNotification(id, appName, appIcon, summary, body, actions, imagePath, urgency, senderPid);
@@ -368,6 +381,22 @@ Scope {
 
         function showNotificationCenter() {
             shellRoot.forFocusedWindow((window) => window.toggleNotificationCenterWindow());
+        }
+
+        function toggleDnd(): string {
+            return shellRoot.toggleDnd();
+        }
+
+        function enableDnd(): string {
+            return shellRoot.setDndEnabled(true);
+        }
+
+        function disableDnd(): string {
+            return shellRoot.setDndEnabled(false);
+        }
+
+        function dndStatus(): string {
+            return shellRoot.dndStatus();
         }
 
         function toggleWallpaperPicker() {
@@ -738,6 +767,22 @@ Scope {
         function close() {
             shellRoot.forFocusedWindow((window) => window.toggleControlCenterWindow());
         }
+
+        function toggleDnd(): string {
+            return shellRoot.toggleDnd();
+        }
+
+        function enableDnd(): string {
+            return shellRoot.setDndEnabled(true);
+        }
+
+        function disableDnd(): string {
+            return shellRoot.setDndEnabled(false);
+        }
+
+        function dndStatus(): string {
+            return shellRoot.dndStatus();
+        }
     }
 
     IpcHandler {
@@ -871,6 +916,22 @@ Scope {
 
         function close() {
             shellRoot.forFocusedWindow((window) => window.toggleNotificationCenterWindow());
+        }
+
+        function toggleDnd(): string {
+            return shellRoot.toggleDnd();
+        }
+
+        function enableDnd(): string {
+            return shellRoot.setDndEnabled(true);
+        }
+
+        function disableDnd(): string {
+            return shellRoot.setDndEnabled(false);
+        }
+
+        function dndStatus(): string {
+            return shellRoot.dndStatus();
         }
     }
 
