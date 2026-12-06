@@ -1,6 +1,7 @@
 #include "SystemServices.h"
 #include "UserConfigBackend.h"
 #include "ScreenRecorderController.h"
+#include "../common/ScopedLaunch.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -1804,7 +1805,7 @@ void SystemServices::ensureUserConfigAvailable() {
     }
 
     m_configAppLaunchRequested = true;
-    if (!QProcess::startDetached(configAppPath, {})) {
+    if (!ScopedLaunch::startDetached({configAppPath})) {
         m_configAppLaunchRequested = false;
         qWarning() << "[SystemServices] Failed to launch config app:" << configAppPath;
     }
@@ -3743,6 +3744,14 @@ QString SystemServices::defaultTerminalEmulator() const {
     return QStringLiteral("xterm");
 }
 
+QStringList SystemServices::scopedCommand(const QStringList &argv) const {
+    return ScopedLaunch::command(argv);
+}
+
+bool SystemServices::launchDetached(const QStringList &argv, const QString &workingDirectory) const {
+    return ScopedLaunch::startDetached(argv, nullptr, workingDirectory);
+}
+
 QStringList SystemServices::wrapTerminalCommand(const QStringList &command) const {
     if (command.isEmpty())
         return {};
@@ -3791,36 +3800,7 @@ bool SystemServices::launchApplication(const QStringList &command,
         desktopCommand = wrapTerminalCommand(desktopCommand);
     }
 
-    const QString systemdRun = findExecutable(QStringLiteral("systemd-run"));
-    if (!systemdRun.isEmpty()) {
-        QStringList scopedCommand = {
-            QStringLiteral("--user"),
-            QStringLiteral("--scope"),
-            QStringLiteral("--quiet"),
-            QStringLiteral("--collect"),
-            QStringLiteral("--slice=app.slice"),
-            QStringLiteral("--expand-environment=no")
-        };
-        if (!workingDirectory.trimmed().isEmpty()) {
-            scopedCommand.append(QStringLiteral("--working-directory=") + workingDirectory.trimmed());
-        }
-        scopedCommand.append(QStringLiteral("--"));
-        scopedCommand.append(desktopCommand);
-
-        if (QProcess::startDetached(systemdRun, scopedCommand)) {
-            return true;
-        }
-    }
-
-    if (!workingDirectory.trimmed().isEmpty()) {
-        QProcess process;
-        process.setProgram(desktopCommand.first());
-        process.setArguments(desktopCommand.mid(1));
-        process.setWorkingDirectory(workingDirectory.trimmed());
-        return process.startDetached();
-    }
-
-    return QProcess::startDetached(desktopCommand.first(), desktopCommand.mid(1));
+    return ScopedLaunch::startDetached(desktopCommand, nullptr, workingDirectory.trimmed());
 }
 
 namespace {

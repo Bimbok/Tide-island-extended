@@ -345,7 +345,8 @@ PanelWindow {
     Component.onCompleted: root.retainedWindowHeight = root.requestedWindowHeight
 
     exclusiveZone: Math.ceil(root.baseExclusiveZone * root.exclusiveZoneProgress)
-    WlrLayershell.layer: islandContainer.wallpaperPickerLayerVisible
+    WlrLayershell.layer: root.userConfig.islandAboveFullscreen
+        || islandContainer.wallpaperPickerLayerVisible
         || islandContainer.applicationLauncherLayerVisible
         || islandContainer.spotlightLayerVisible
         || islandContainer.fileShelfLayerVisible
@@ -1281,6 +1282,13 @@ PanelWindow {
             islandContainer.smartRestoreState();
             root.setPowerProfile("performance");
             break;
+        case "dnd":
+            islandContainer.smartRestoreState();
+            if (root.shellRootController && root.shellRootController.toggleDnd)
+                root.shellRootController.toggleDnd();
+            else if (root.userConfig && root.userConfig.toggleDnd)
+                root.userConfig.toggleDnd();
+            break;
         }
     }
 
@@ -1455,6 +1463,7 @@ PanelWindow {
         property string workspaceOriginSide: "none"
         property string splitOriginSide: "none"
         property var notificationHistoryModel: ListModel {}
+        property int unreadNotificationCount: 0
         readonly property var cavaLevels: systemState.cavaLevels
         property real swipeTransitionProgress: 0
         property bool expandedByPlayerAutoOpen: false
@@ -2262,10 +2271,61 @@ PanelWindow {
             restartAutoHideTimer();
         }
 
-        function showNotificationCapsule(id, appName, appIcon, summary, body, actions, imagePath, urgency, senderPid) {
-            if (root.overviewVisible || islandState === "control_center"
-                    || islandState === "expanded" || islandState === "file_shelf") return;
+        function recordNotificationInHistory(resolvedId, resolvedAppName, rawAppIcon, resolvedSummary, resolvedBody, rawActions, rawImagePath, rawUrgency, rawSenderPid, markUnread) {
+            if (notificationHistoryModel) {
+                let existingIndex = -1;
+                for (let i = 0; i < notificationHistoryModel.count; i++) {
+                    const item = notificationHistoryModel.get(i);
+                    if (item && item.appName === resolvedAppName
+                        && item.summary === resolvedSummary
+                        && item.body === resolvedBody) {
+                        existingIndex = i;
+                        break;
+                    }
+                }
 
+                if (existingIndex !== -1) {
+                    const existing = notificationHistoryModel.get(existingIndex);
+                    const newCount = (existing.count || 1) + 1;
+                    notificationHistoryModel.remove(existingIndex);
+                    notificationHistoryModel.insert(0, {
+                        id: resolvedId,
+                        appName: resolvedAppName,
+                        appIcon: rawAppIcon,
+                        summary: resolvedSummary,
+                        body: resolvedBody,
+                        actions: rawActions,
+                        imagePath: rawImagePath,
+                        urgency: rawUrgency,
+                        senderPid: rawSenderPid,
+                        timestamp: new Date(),
+                        count: newCount
+                    });
+                } else {
+                    notificationHistoryModel.insert(0, {
+                        id: resolvedId,
+                        appName: resolvedAppName,
+                        appIcon: rawAppIcon,
+                        summary: resolvedSummary,
+                        body: resolvedBody,
+                        actions: rawActions,
+                        imagePath: rawImagePath,
+                        urgency: rawUrgency,
+                        senderPid: rawSenderPid,
+                        timestamp: new Date(),
+                        count: 1
+                    });
+                }
+
+                if (notificationHistoryModel.count > 50)
+                    notificationHistoryModel.remove(50, notificationHistoryModel.count - 50);
+            }
+
+            if (markUnread && !notificationCenterLayerVisible)
+                unreadNotificationCount += 1;
+        }
+
+        function showNotificationCapsule(id, appName, appIcon, summary, body, actions, imagePath, urgency, senderPid) {
             let resolvedId = 0;
             let rawAppName = "";
             let rawAppIcon = "";
@@ -2301,19 +2361,49 @@ PanelWindow {
             }
 
             const cleanedAppName = cleanNotificationText(rawAppName);
+            const resolvedAppName = cleanedAppName !== "" ? cleanedAppName : "Notification";
             const cleanedSummary = cleanNotificationText(rawSummary);
             const cleanedBody = cleanNotificationText(rawBody);
             const resolvedSummary = cleanedSummary !== ""
                 ? cleanedSummary
                 : (cleanedBody !== "" ? cleanedBody : "New notification");
+            const resolvedBody = cleanedSummary !== "" ? cleanedBody : "";
+
+            const blockedBySurface = root.overviewVisible
+                || islandState === "control_center"
+                || islandState === "expanded"
+                || islandState === "file_shelf"
+                || islandState === "notification_center";
+            const suppressedByDnd = Boolean(
+                root.userConfig
+                && root.userConfig.dndEnabled
+                && !(rawUrgency === 2 && root.userConfig.dndAllowCritical)
+            );
+            const suppressPopup = blockedBySurface || suppressedByDnd;
+
+            recordNotificationInHistory(
+                resolvedId,
+                resolvedAppName,
+                rawAppIcon,
+                resolvedSummary,
+                resolvedBody,
+                rawActions,
+                rawImagePath,
+                rawUrgency,
+                rawSenderPid,
+                suppressPopup
+            );
+
+            if (suppressPopup)
+                return;
 
             abortSideTransientMode();
             clearTransientCapsule();
             notificationId = resolvedId;
-            notificationAppName = cleanedAppName !== "" ? cleanedAppName : "Notification";
+            notificationAppName = resolvedAppName;
             notificationAppIcon = rawAppIcon;
             notificationSummary = resolvedSummary;
-            notificationBody = cleanedSummary !== "" ? cleanedBody : "";
+            notificationBody = resolvedBody;
             notificationActions = rawActions;
             notificationImagePath = rawImagePath;
             notificationUrgency = rawUrgency;
@@ -2323,56 +2413,6 @@ PanelWindow {
 
             const timeout = (rawUrgency === 2) ? 10000 : ((rawUrgency === 0) ? 3000 : notificationAutoHideInterval);
             restartAutoHideTimer(timeout);
-
-            // Store in notification history (with duplicate aggregation inspired by ChillPill)
-            if (notificationHistoryModel) {
-                let existingIndex = -1;
-                for (let i = 0; i < notificationHistoryModel.count; i++) {
-                    const item = notificationHistoryModel.get(i);
-                    if (item && item.appName === (cleanedAppName !== "" ? cleanedAppName : "Notification")
-                        && item.summary === resolvedSummary
-                        && item.body === (cleanedSummary !== "" ? cleanedBody : "")) {
-                        existingIndex = i;
-                        break;
-                    }
-                }
-
-                if (existingIndex !== -1) {
-                    const existing = notificationHistoryModel.get(existingIndex);
-                    const newCount = (existing.count || 1) + 1;
-                    notificationHistoryModel.remove(existingIndex);
-                    notificationHistoryModel.insert(0, {
-                        id: resolvedId,
-                        appName: cleanedAppName !== "" ? cleanedAppName : "Notification",
-                        appIcon: rawAppIcon,
-                        summary: resolvedSummary,
-                        body: cleanedSummary !== "" ? cleanedBody : "",
-                        actions: rawActions,
-                        imagePath: rawImagePath,
-                        urgency: rawUrgency,
-                        senderPid: rawSenderPid,
-                        timestamp: new Date(),
-                        count: newCount
-                    });
-                } else {
-                    notificationHistoryModel.insert(0, {
-                        id: resolvedId,
-                        appName: cleanedAppName !== "" ? cleanedAppName : "Notification",
-                        appIcon: rawAppIcon,
-                        summary: resolvedSummary,
-                        body: cleanedSummary !== "" ? cleanedBody : "",
-                        actions: rawActions,
-                        imagePath: rawImagePath,
-                        urgency: rawUrgency,
-                        senderPid: rawSenderPid,
-                        timestamp: new Date(),
-                        count: 1
-                    });
-                }
-
-                if (notificationHistoryModel.count > 50)
-                    notificationHistoryModel.remove(50, notificationHistoryModel.count - 50);
-            }
         }
 
         function removeNotificationFromHistory(notifId) {
@@ -2475,6 +2515,7 @@ PanelWindow {
             cancelSideSwipeSettle();
             abortSideTransientMode();
             clearTransientCapsule();
+            unreadNotificationCount = 0;
             islandState = "notification_center";
             mainCapsule.displayedWidth = mainCapsule.baseTargetWidth;
             stopAutoHideTimer();
@@ -3271,6 +3312,8 @@ PanelWindow {
                         maximumWidth: Math.max(220, root.width - 48)
                         transitionProgress: islandContainer.rightSwipeProgress
                         recordingActive: islandContainer.screenRecordingActive
+                        dndActive: root.userConfig.dndEnabled
+                        unreadCount: islandContainer.unreadNotificationCount
                         showSecondaryText: islandContainer.workspaceOriginSide !== "right"
                             && islandContainer.splitOriginSide !== "right"
                         showCondition: true
@@ -3492,10 +3535,6 @@ PanelWindow {
                             ? root.shellRootController.nightLightEnabled
                             : false
                         showCondition: islandContainer.controlCenterLayerVisible
-                        onFocusModeChanged: function(enabled) {
-                            if (root.shellRootController && root.shellRootController.focusEnabled !== undefined)
-                                root.shellRootController.focusEnabled = enabled;
-                        }
                         onNightLightModeChanged: function(enabled) {
                             if (root.shellRootController && root.shellRootController.nightLightEnabled !== undefined)
                                 root.shellRootController.nightLightEnabled = enabled;
@@ -3536,6 +3575,7 @@ PanelWindow {
 
                         onClearAllRequested: {
                             islandContainer.notificationHistoryModel.clear();
+                            islandContainer.unreadNotificationCount = 0;
                         }
                         onCloseRequested: islandContainer.smartRestoreState()
                     }
@@ -3862,7 +3902,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, 0.86)
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100.0)
                 border.width: 1
                 border.color: StyleTokens.surfaceBorder
 
@@ -4128,7 +4168,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 2
                 radius: width / 2
-                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, 0.86)
+                color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, root.userConfig.islandBackgroundOpacity / 100.0)
                 border.width: 1
                 border.color: StyleTokens.surfaceBorder
                 antialiasing: true

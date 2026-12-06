@@ -205,6 +205,15 @@ Item {
             icon: "\uf0e7",
             category: "System Action",
             keywords: ["battery", "power", "performance", "perf", "high", "speed", "fast", "ac", "profile", "turbo"]
+        },
+        {
+            id: "action:dnd",
+            key: "dnd",
+            title: "Do Not Disturb",
+            subtitle: "Toggle Silent mode and suppress notification popups",
+            icon: "\uf1f6",
+            category: "System Action",
+            keywords: ["dnd", "do not disturb", "silent", "focus", "mute", "notifications", "quiet"]
         }
     ]
 
@@ -703,18 +712,26 @@ Item {
             launchApplication(item.entry || item.appId);
         } else if (item.type === "clipboard") {
             if (item.clipId) {
-                Quickshell.execDetached(["bash", root.helperScriptPath, "copy", String(item.clipId)]);
+                launchDetachedCommand(["bash", root.helperScriptPath, "copy", String(item.clipId)]);
             } else if (item.copyText && typeof SystemServices !== "undefined" && SystemServices && SystemServices.copyToClipboard) {
                 SystemServices.copyToClipboard(item.copyText);
             }
         } else if (item.type === "file") {
-            Quickshell.execDetached(["xdg-open", item.path]);
+            launchDetachedCommand(["xdg-open", item.path]);
         } else if (item.type === "url" || item.type === "web") {
-            Quickshell.execDetached(["xdg-open", item.url]);
+            launchDetachedCommand(["xdg-open", item.url]);
         }
 
         // Emit executeRequested at the very end so app/action has already launched
         root.executeRequested(item);
+    }
+
+    function launchDetachedCommand(argv) {
+        if (typeof SystemServices !== "undefined" && SystemServices && SystemServices.launchDetached) {
+            SystemServices.launchDetached(argv);
+        } else {
+            Quickshell.execDetached(argv);
+        }
     }
 
     function launchApplication(entry) {

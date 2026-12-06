@@ -1,6 +1,6 @@
 # Maintainer: Bimbok <https://github.com/Bimbok>
 pkgname=tide-island-extended
-pkgver=1.4.0
+pkgver=1.5.0
 pkgrel=1
 pkgdesc="Dynamic Island widget and system companion for Wayland compositors (Hyprland & Niri)"
 arch=('x86_64')
@@ -11,6 +11,7 @@ install=tide-island-extended.install
 depends=(
   'cava'
   'cliphist'
+  'dbus'
   'libdrm'
   'libpulse'
   'mesa'
@@ -34,23 +35,29 @@ depends=(
 )
 
 optdepends=(
+  'awww: Animated Wayland wallpaper engine'
   'bluez: Bluetooth device management'
   'bluez-utils: Bluetooth command-line pairing support'
   'brightnessctl: Display brightness controls'
-  'grim: Screen capture backend'
+  'gammastep: Wayland night light temperature filter'
+  'gpu-screen-recorder: Hardware-accelerated screen and replay recording'
   'hyprland: Wayland compositor support'
-  'hyprlock: Hyprland session lock integration'
-  'hyprshot: Hyprland screenshot utility'
+  'hyprlock: External Hyprland session lock fallback'
+  'hyprsunset: Hyprland night light temperature filter'
   'niri: Scrollable-tiling Wayland compositor support'
   'power-profiles-daemon: Power profile switching'
-  'slurp: Screen area selector for screenshots'
+  'swww: Wayland wallpaper engine fallback'
+  'tlp: Alternative TLP power profile switching'
   'upower: Battery monitoring support'
+  'util-linux: Unblock soft-blocked Bluetooth adapters via rfkill'
+  'xdg-utils: Open files, links, and recordings folders'
   'zenity: GUI file and folder picker dialog fallback'
 )
 
 makedepends=(
   'cmake'
   'ninja'
+  'pipewire'
   'pkgconf'
   'qt6-base'
   'qt6-declarative'

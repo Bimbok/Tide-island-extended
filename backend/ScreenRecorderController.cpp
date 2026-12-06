@@ -1,5 +1,6 @@
 #include "ScreenRecorderController.h"
 #include "SystemServices.h"
+#include "../common/ScopedLaunch.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -374,7 +375,7 @@ void ScreenRecorderController::startRecording(bool withMic) {
     args << QStringLiteral("-o") << m_currentRecordingFile;
 
     qint64 pid = 0;
-    const bool started = QProcess::startDetached(QStringLiteral("gpu-screen-recorder"), args, QString(), &pid);
+    const bool started = ScopedLaunch::startDetached(QStringList{QStringLiteral("gpu-screen-recorder")} + args, &pid);
     if (!started || pid <= 0) {
         emit notificationRequested(QStringLiteral("Screen Recorder"), QStringLiteral("Failed to start gpu-screen-recorder."));
         return;
@@ -499,7 +500,7 @@ void ScreenRecorderController::startReplay(bool withMic) {
     args << QStringLiteral("-o") << m_replaysDir;
 
     qint64 pid = 0;
-    const bool started = QProcess::startDetached(QStringLiteral("gpu-screen-recorder"), args, QString(), &pid);
+    const bool started = ScopedLaunch::startDetached(QStringList{QStringLiteral("gpu-screen-recorder")} + args, &pid);
     if (!started || pid <= 0) {
         emit notificationRequested(QStringLiteral("Replay Buffer"), QStringLiteral("Failed to start replay buffer."));
         return;
@@ -585,12 +586,12 @@ void ScreenRecorderController::toggleMic() {
 
 void ScreenRecorderController::openRecordingsFolder() {
     ensureDirectories();
-    QProcess::startDetached(QStringLiteral("xdg-open"), {m_recordingsDir});
+    ScopedLaunch::startDetached({QStringLiteral("xdg-open"), m_recordingsDir});
 }
 
 void ScreenRecorderController::openReplaysFolder() {
     ensureDirectories();
-    QProcess::startDetached(QStringLiteral("xdg-open"), {m_replaysDir});
+    ScopedLaunch::startDetached({QStringLiteral("xdg-open"), m_replaysDir});
 }
 
 void ScreenRecorderController::onTick() {

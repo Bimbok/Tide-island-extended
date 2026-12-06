@@ -118,7 +118,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Text Font Family"
@@ -128,7 +128,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Hero Font Family"
@@ -138,7 +138,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Time Font Family"
@@ -148,7 +148,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Body Font Size"
@@ -160,7 +160,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Title Font Size"
@@ -172,7 +172,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Icon Font Size"
@@ -186,11 +186,6 @@ PagePanel {
                 }
             }
         }
-    }
-
-    component SplitLine: Rectangle {
-        height: 1
-        color: Theme.splitLineColor
     }
 
     component ConfigRow: Item {

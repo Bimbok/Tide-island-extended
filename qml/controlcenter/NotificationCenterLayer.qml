@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import IslandBackend
+import "../common"
 import "../island"
 
 Item {
@@ -30,6 +31,8 @@ Item {
     property string textFontFamily: userConfig.textFontFamily
     property string heroFontFamily: userConfig.heroFontFamily
 
+    readonly property var userConfig: UserConfig
+    readonly property bool dndEnabled: userConfig ? userConfig.dndEnabled : false
     readonly property bool hasNotifications: notificationModel && notificationModel.count > 0
     readonly property real contentHeight: 218
     readonly property real verticalPadding: 10
@@ -48,6 +51,48 @@ Item {
         textFontFamily: notificationCenter.textFontFamily
         heroFontFamily: notificationCenter.heroFontFamily
         onCloseRequested: notificationCenter.closeRequested()
+    }
+
+    Item {
+        id: dndToggleButton
+
+        z: 100
+        anchors.top: parent.top
+        anchors.right: clearButton.left
+        anchors.topMargin: notificationCenter.verticalPadding + 3
+        anchors.rightMargin: 8
+        width: 24
+        height: 24
+
+        DndBellIcon {
+            anchors.centerIn: parent
+            iconScale: dndMouse.pressed ? 0.68 : 0.72
+            slashProgress: notificationCenter.dndEnabled ? 1.0 : 0.0
+            strokeColor: notificationCenter.dndEnabled
+                ? StyleTokens.accent
+                : (dndMouse.containsMouse ? StyleTokens.textPrimaryBright : StyleTokens.textDim)
+            bellStrokeWidth: 1.9
+            slashStrokeWidth: 2.0
+
+            Behavior on iconScale {
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        MouseArea {
+            id: dndMouse
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (notificationCenter.userConfig && notificationCenter.userConfig.toggleDnd)
+                    notificationCenter.userConfig.toggleDnd();
+            }
+        }
     }
 
     // Keep the action inside the first notification card so it does not create

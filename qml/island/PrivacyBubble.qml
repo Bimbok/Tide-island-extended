@@ -97,7 +97,7 @@ Item {
         id: bubbleBody
         anchors.fill: parent
         radius: width / 2
-        color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, 0.86)
+        color: Qt.rgba(StyleTokens.panel.r, StyleTokens.panel.g, StyleTokens.panel.b, UserConfig.islandBackgroundOpacity / 100.0)
         border.width: 1
         border.color: mouseArea.containsMouse ? StyleTokens.withAlpha(StyleTokens.white, 0.28) : StyleTokens.surfaceBorder
         antialiasing: true

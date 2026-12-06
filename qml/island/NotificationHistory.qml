@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import IslandBackend
-import "../controlcenter"
+import "../common"
 
 Item {
     id: root

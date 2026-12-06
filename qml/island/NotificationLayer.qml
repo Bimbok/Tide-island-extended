@@ -919,7 +919,10 @@ Item {
                         textFormat: Text.StyledText
                         linkColor: StyleTokens.accent
                         onLinkActivated: function(link) {
-                            Qt.openUrlExternally(link);
+                            if (/^https?:\/\//i.test(link))
+                                SystemServices.launchDetached(["xdg-open", link]);
+                            else
+                                Qt.openUrlExternally(link);
                         }
                         color: StyleTokens.textSecondary
                         font.pixelSize: 12
@@ -1017,7 +1020,7 @@ Item {
                         Image {
                             id: imageAttachment
                             anchors.fill: parent
-                            source: root.imagePath
+                            source: root.hasImageAttachment ? root.imagePath : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             sourceSize: Qt.size(440, 200)

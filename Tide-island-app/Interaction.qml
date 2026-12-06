@@ -294,7 +294,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ActionButtonRow {
                         title: "Control Center"
@@ -304,7 +304,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ActionButtonRow {
                         title: "Clipboard History"
@@ -361,17 +361,22 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
-                    AutoHideRow {
+                    ConfigSwitchRow {
+                        title: "Auto Hide"
+                        description: "Hide the island until the pointer reaches the top edge"
+                        useCustomState: true
+                        customChecked: root.islandAutoHideEnabled()
                         width: parent.width
+                        onSwitchToggled: function(checked) { root.setIslandAutoHideEnabled(checked) }
                     }
 
                     ShowWorkspaceAutoHideRow {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     HideDelayRow {
                         width: parent.width
@@ -420,14 +425,24 @@ PagePanel {
                     anchors.rightMargin: 18
                     spacing: 15
 
-                    AutoExpandTrackRow {
+                    ConfigSwitchRow {
+                        title: "Auto Expand Player"
+                        description: "Open the music player when the current track changes"
+                        useCustomState: true
+                        customChecked: root.autoExpandOnTrackChange()
                         width: parent.width
+                        onSwitchToggled: function(checked) { root.setAutoExpandOnTrackChange(checked) }
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
-                    LyricsCavaRow {
+                    ConfigSwitchRow {
+                        title: "Lyrics Capsule Cava"
+                        description: "Show audio visualizer bars in the lyrics showing capsule"
+                        useCustomState: true
+                        customChecked: root.lyricsCavaEnabled()
                         width: parent.width
+                        onSwitchToggled: function(checked) { root.setLyricsCavaEnabled(checked) }
                     }
                 }
             }
@@ -473,23 +488,28 @@ PagePanel {
                     anchors.rightMargin: 18
                     spacing: 15
 
-                    PrivacyCameraRow {
+                    ConfigSwitchRow {
+                        title: "Camera Bubble"
+                        description: "Show camera indicator bubble on the island when in use"
+                        useCustomState: true
+                        customChecked: root.privacyCameraBubbleEnabled()
                         width: parent.width
+                        onSwitchToggled: function(checked) { root.setPrivacyCameraBubbleEnabled(checked) }
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
-                    PrivacyMicRow {
+                    ConfigSwitchRow {
+                        title: "Microphone Bubble"
+                        description: "Show microphone indicator bubble on the island when in use"
+                        useCustomState: true
+                        customChecked: root.privacyMicBubbleEnabled()
                         width: parent.width
+                        onSwitchToggled: function(checked) { root.setPrivacyMicBubbleEnabled(checked) }
                     }
                 }
             }
         }
-    }
-
-    component SplitLine: Rectangle {
-        height: 1
-        color: Theme.splitLineColor
     }
 
     component ActionButtonRow: Item {
@@ -581,211 +601,6 @@ PagePanel {
         }
     }
 
-    component AutoExpandTrackRow: Item {
-        id: row
-
-        height: 49
-
-        Text {
-            id: rowTitle
-
-            text: "Auto Expand Player"
-            anchors.left: parent.left
-            anchors.top: parent.top
-            color: Theme.textColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-        }
-
-        Text {
-            text: "Open the music player when the current track changes"
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            width: Math.max(80, parent.width - autoExpandSwitch.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-        }
-
-        StyledSwitch {
-            id: autoExpandSwitch
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.autoExpandOnTrackChange()
-
-            onToggled: function(checked) {
-                root.setAutoExpandOnTrackChange(checked)
-            }
-        }
-    }
-
-    component LyricsCavaRow: Item {
-        id: row
-
-        height: 49
-
-        Text {
-            id: rowTitle
-
-            text: "Lyrics Capsule Cava"
-            anchors.left: parent.left
-            anchors.top: parent.top
-            color: Theme.textColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-        }
-
-        Text {
-            text: "Show audio visualizer bars in the lyrics showing capsule"
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            width: Math.max(80, parent.width - lyricsCavaSwitch.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-        }
-
-        StyledSwitch {
-            id: lyricsCavaSwitch
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.lyricsCavaEnabled()
-
-            onToggled: function(checked) {
-                root.setLyricsCavaEnabled(checked)
-            }
-        }
-    }
-
-    component PrivacyCameraRow: Item {
-        id: row
-
-        height: 49
-
-        Text {
-            id: rowTitle
-
-            text: "Camera Bubble"
-            anchors.left: parent.left
-            anchors.top: parent.top
-            color: Theme.textColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-        }
-
-        Text {
-            text: "Show camera indicator bubble on the island when in use"
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            width: Math.max(80, parent.width - cameraSwitch.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-        }
-
-        StyledSwitch {
-            id: cameraSwitch
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.privacyCameraBubbleEnabled()
-
-            onToggled: function(checked) {
-                root.setPrivacyCameraBubbleEnabled(checked)
-            }
-        }
-    }
-
-    component PrivacyMicRow: Item {
-        id: row
-
-        height: 49
-
-        Text {
-            id: rowTitle
-
-            text: "Microphone Bubble"
-            anchors.left: parent.left
-            anchors.top: parent.top
-            color: Theme.textColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-        }
-
-        Text {
-            text: "Show microphone indicator bubble on the island when in use"
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            width: Math.max(80, parent.width - micSwitch.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-        }
-
-        StyledSwitch {
-            id: micSwitch
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.privacyMicBubbleEnabled()
-
-            onToggled: function(checked) {
-                root.setPrivacyMicBubbleEnabled(checked)
-            }
-        }
-    }
-
-    component AutoHideRow: Item {
-        id: row
-
-        height: 49
-
-        Text {
-            id: rowTitle
-
-            text: "Auto Hide"
-            anchors.left: parent.left
-            anchors.top: parent.top
-            color: Theme.textColor
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-        }
-
-        Text {
-            text: "Hide the island until the pointer reaches the top edge"
-            anchors.left: rowTitle.left
-            anchors.top: rowTitle.bottom
-            anchors.topMargin: 5
-            width: Math.max(80, parent.width - autoHideSwitch.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-        }
-
-        StyledSwitch {
-            id: autoHideSwitch
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.islandAutoHideEnabled()
-
-            onToggled: function(checked) {
-                root.setIslandAutoHideEnabled(checked)
-            }
-        }
-    }
-
 component ShowWorkspaceAutoHideRow: Item {
         id: row
         height: 49
@@ -816,7 +631,7 @@ component ShowWorkspaceAutoHideRow: Item {
             font.pixelSize: 13
         }
 
-        StyledSwitch {
+        ConfigSwitch {
             id: workspaceSwitch
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -896,63 +711,6 @@ component ShowWorkspaceAutoHideRow: Item {
 
         function commitCustomDelay() {
             delayField.text = String(root.saveCustomHideDelay(delayField.text))
-        }
-    }
-
-    component StyledSwitch: Item {
-        id: control
-
-        signal toggled(bool checked)
-
-        property bool checked: false
-
-        width: 48
-        height: 26
-
-        Rectangle {
-            id: track
-
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40
-            height: 24
-            radius: 12
-            color: control.checked ? Theme.accentColor : Theme.componentBgColor
-            border.width: 1
-            border.color: control.checked ? Theme.accentColor : Theme.inputBorderColor
-
-            Behavior on color {
-                ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        Rectangle {
-            id: knob
-
-            width: 18
-            height: 18
-            radius: 9
-            x: control.checked ? 22 : 6
-            y: 3
-            color: Theme.cardBgColor
-            border.width: 0
-
-            Behavior on x {
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-
-        }
-
-        MouseArea {
-            id: switchMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-
-            onClicked: {
-                control.checked = !control.checked
-                control.toggled(control.checked)
-            }
         }
     }
 

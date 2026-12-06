@@ -2,9 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import IslandBackend
+import "../common"
 
 Item {
     id: root
+
+    signal itemActivated()
+    signal menuRequested(SystemTrayItem item, Item anchor)
 
     readonly property var userConfig: UserConfig
     readonly property var trayItems: SystemTray.items.values
@@ -15,6 +19,20 @@ Item {
     readonly property color buttonBg: StyleTokens.cardFill
     readonly property color buttonBgHover: StyleTokens.cardFillHover
     readonly property color buttonBgPressed: StyleTokens.cardFillActive
+
+    // MatteSurface fills the card with StyleTokens.module
+    readonly property color cardSurface: StyleTokens.module
+    readonly property real cardLuma: 0.2126 * cardSurface.r + 0.7152 * cardSurface.g + 0.0722 * cardSurface.b
+
+    // Mean luminance of each icon source's opaque pixels (-1 = unmeasurable)
+    property var iconLuma: ({})
+
+    function rememberIconLuma(source, luma) {
+        // Pixmap icons get a fresh URL on every update, so keep cache bounded
+        if (Object.keys(iconLuma).length >= 64)
+            iconLuma = {};
+        iconLuma[source] = luma;
+    }
 
     width: parent ? parent.width : 180
     height: 80
@@ -142,6 +160,12 @@ Item {
                             height: 34
                             scale: trayMouse.pressed ? 0.90 : (trayMouse.containsMouse ? 1.08 : 1.0)
 
+                            readonly property string iconSource: modelData.icon || ""
+                            property real glyphLuma: root.iconLuma[iconSource] ?? -1
+                            readonly property bool needsTile: glyphLuma >= 0 && Math.abs(glyphLuma - root.cardLuma) < 0.35
+
+                            onIconSourceChanged: lumaProbe.requestPaint()
+
                             Behavior on scale {
                                 NumberAnimation {
                                     duration: 120
@@ -164,16 +188,70 @@ Item {
                                     ColorAnimation { duration: 120 }
                                 }
 
+                                Rectangle {
+                                    visible: trayDelegate.needsTile
+                                    anchors.centerIn: parent
+                                    width: trayIcon.width + 6
+                                    height: trayIcon.height + 6
+                                    radius: 6
+                                    color: StyleTokens.textPrimary
+                                }
+
                                 Image {
+                                    id: trayIcon
                                     anchors.centerIn: parent
                                     width: 20
                                     height: 20
                                     sourceSize: Qt.size(40, 40)
-                                    source: modelData.icon || ""
+                                    source: trayDelegate.iconSource
                                     fillMode: Image.PreserveAspectFit
                                     asynchronous: true
                                     smooth: true
                                     mipmap: true
+                                }
+                            }
+
+                            // Hidden probe: measures each new icon source once at rendered size
+                            Canvas {
+                                id: lumaProbe
+                                visible: false
+                                width: trayIcon.width
+                                height: trayIcon.height
+
+                                onAvailableChanged: requestPaint()
+                                onImageLoaded: requestPaint()
+
+                                onPaint: {
+                                    const source = trayDelegate.iconSource;
+                                    let luma = source === "" ? -1 : root.iconLuma[source];
+                                    if (luma === undefined) {
+                                        if (!isImageLoaded(source) && !isImageError(source)) {
+                                            loadImage(source, Qt.size(width, height));
+                                            if (!isImageLoaded(source) && !isImageError(source))
+                                                return;
+                                        }
+
+                                        luma = -1;
+                                        if (isImageLoaded(source)) {
+                                            const ctx = getContext("2d");
+                                            ctx.clearRect(0, 0, width, height);
+                                            ctx.drawImage(source, 0, 0, width, height);
+                                            const px = ctx.getImageData(0, 0, width, height).data;
+                                            let sum = 0;
+                                            let count = 0;
+                                            for (let i = 0; i < px.length; i += 4) {
+                                                if (px[i + 3] < 77)
+                                                    continue;
+                                                sum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+                                                count++;
+                                            }
+                                            if (count > 0)
+                                                luma = sum / count / 255;
+                                        }
+                                        unloadImage(source);
+                                        root.rememberIconLuma(source, luma);
+                                    }
+                                    trayDelegate.glyphLuma = luma;
                                 }
                             }
 
@@ -185,15 +263,25 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
 
                                 onClicked: function(mouse) {
-                                    if (mouse.button === Qt.LeftButton) {
-                                        modelData.activate();
-                                    } else if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
+                                    if (mouse.button === Qt.MiddleButton) {
                                         modelData.secondaryActivate();
+                                    } else if (mouse.button === Qt.RightButton || modelData.onlyMenu) {
+                                        if (modelData.hasMenu) {
+                                            root.menuRequested(modelData, trayDelegate);
+                                        } else if (mouse.button === Qt.RightButton) {
+                                            modelData.secondaryActivate();
+                                        }
+                                    } else {
+                                        modelData.activate();
+                                        root.itemActivated();
                                     }
                                 }
 
                                 onWheel: function(wheel) {
-                                    modelData.scroll(wheel.angleDelta.y);
+                                    if (wheel.angleDelta.y !== 0)
+                                        modelData.scroll(wheel.angleDelta.y, false);
+                                    else if (wheel.angleDelta.x !== 0)
+                                        modelData.scroll(wheel.angleDelta.x, true);
                                 }
                             }
 

@@ -6,6 +6,8 @@
 #include <QVariantList>
 #include <QtQml/qqml.h>
 
+class QJsonValue;
+
 class UserConfigBackend final : public QObject {
     Q_OBJECT
     QML_NAMED_ELEMENT(UserConfig)
@@ -63,6 +65,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(int islandPositionX READ islandPositionX NOTIFY islandPositionXChanged FINAL)
     Q_PROPERTY(int islandBackgroundOpacity READ islandBackgroundOpacity NOTIFY islandBackgroundOpacityChanged FINAL)
     Q_PROPERTY(bool islandBlurEnabled READ islandBlurEnabled NOTIFY islandBlurEnabledChanged FINAL)
+    Q_PROPERTY(bool islandAboveFullscreen READ islandAboveFullscreen NOTIFY islandAboveFullscreenChanged FINAL)
+    Q_PROPERTY(QStringList islandOutputs READ islandOutputs NOTIFY islandOutputsChanged FINAL)
     Q_PROPERTY(int bodyFontSize READ bodyFontSize NOTIFY bodyFontSizeChanged FINAL)
     Q_PROPERTY(int titleFontSize READ titleFontSize NOTIFY titleFontSizeChanged FINAL)
     Q_PROPERTY(int iconFontSize READ iconFontSize NOTIFY iconFontSizeChanged FINAL)
@@ -87,6 +91,8 @@ class UserConfigBackend final : public QObject {
     Q_PROPERTY(QString lockscreenPamService READ lockscreenPamService WRITE setLockscreenPamService NOTIFY lockscreenPamServiceChanged FINAL)
     Q_PROPERTY(QString lockscreenWallpaperPath READ lockscreenWallpaperPath WRITE setLockscreenWallpaperPath NOTIFY lockscreenWallpaperPathChanged FINAL)
     Q_PROPERTY(bool lockscreenBlur READ lockscreenBlur WRITE setLockscreenBlur NOTIFY lockscreenBlurChanged FINAL)
+    Q_PROPERTY(bool dndEnabled READ dndEnabled WRITE setDndEnabled NOTIFY dndEnabledChanged FINAL)
+    Q_PROPERTY(bool dndAllowCritical READ dndAllowCritical WRITE setDndAllowCritical NOTIFY dndAllowCriticalChanged FINAL)
 
 public:
     explicit UserConfigBackend(QObject *parent = nullptr);
@@ -139,6 +145,8 @@ public:
     int islandPositionX() const;
     int islandBackgroundOpacity() const;
     bool islandBlurEnabled() const;
+    bool islandAboveFullscreen() const;
+    QStringList islandOutputs() const;
     int bodyFontSize() const;
     int titleFontSize() const;
     int iconFontSize() const;
@@ -170,6 +178,11 @@ public:
     void setLockscreenWallpaperPath(const QString &path);
     bool lockscreenBlur() const;
     void setLockscreenBlur(bool enabled);
+    bool dndEnabled() const;
+    Q_INVOKABLE void setDndEnabled(bool enabled);
+    Q_INVOKABLE void toggleDnd();
+    bool dndAllowCritical() const;
+    Q_INVOKABLE void setDndAllowCritical(bool enabled);
     void setDefaultWallpaperPath(const QString &path);
     void setDefaultTlpSudoPassword(const QString &password);
 
@@ -227,6 +240,8 @@ signals:
     void islandPositionXChanged();
     void islandBackgroundOpacityChanged();
     void islandBlurEnabledChanged();
+    void islandAboveFullscreenChanged();
+    void islandOutputsChanged();
     void bodyFontSizeChanged();
     void titleFontSizeChanged();
     void iconFontSizeChanged();
@@ -249,11 +264,15 @@ signals:
     void lockscreenPamServiceChanged();
     void lockscreenWallpaperPathChanged();
     void lockscreenBlurChanged();
+    void dndEnabledChanged();
+    void dndAllowCriticalChanged();
 
 private:
     void scheduleReload();
     void loadConfig();
     void updateWatchedPaths();
+    void persistJsonSetting(const QString &key, const QJsonValue &value);
+    void setPersistedBool(bool &member, bool value, const QString &key, void (UserConfigBackend::*changedSignal)());
     QString configHome() const;
 
     QString m_userConfigPath;
@@ -303,6 +322,8 @@ private:
     int m_islandWidth = 140;
     int m_islandBackgroundOpacity = 60;
     bool m_islandBlurEnabled = true;
+    bool m_islandAboveFullscreen = false;
+    QStringList m_islandOutputs;
     int m_islandHeight = 38;
     int m_islandExclusiveZone = 45;
     int m_islandTopMargin = 4;
@@ -329,6 +350,8 @@ private:
     QString m_lockscreenPamService = QStringLiteral("login");
     QString m_lockscreenWallpaperPath;
     bool m_lockscreenBlur = true;
+    bool m_dndEnabled = false;
+    bool m_dndAllowCritical = true;
 
     QFileSystemWatcher m_watcher;
     QTimer m_reloadTimer;

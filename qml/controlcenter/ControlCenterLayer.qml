@@ -107,8 +107,7 @@ Item {
     property bool nightLightBusy: false
     property int nightLightTemperature: 4500
     readonly property bool hyprlandNightLight: CompositorBackend.compositor === "hyprland"
-    property bool focusEnabled: false
-    property bool focusBusy: false
+    readonly property bool focusEnabled: userConfig ? userConfig.dndEnabled : false
 
     property string wifiLocalInfoMessage: ""
     property string wifiLocalError: ""
@@ -119,6 +118,7 @@ Item {
     property string bluetoothError: ""
     property string bluetoothPairAndConnectPath: ""
     property string bluetoothPendingSecretValue: ""
+    property bool bluetoothPowerOnPending: false
     readonly property var wifiController: WifiController
     readonly property var bluetoothPairingAgent: BluetoothPairingAgent
     readonly property var wifiNetworks: wifiController ? wifiController.networks : null
@@ -179,6 +179,9 @@ Item {
     readonly property bool wifiBusy: !!(wifiController && wifiController.busy)
     readonly property bool wifiListRunning: !!(wifiController && wifiController.scanning)
     readonly property string wifiCurrentSsid: (wifiController && wifiController.currentSsid) || ""
+    readonly property int wifiCurrentSignal: (wifiController && wifiController.currentSignal !== undefined)
+        ? wifiController.currentSignal
+        : -1
     readonly property string wifiInfoMessage: wifiLocalInfoMessage.length > 0
         ? wifiLocalInfoMessage
         : ((wifiController && wifiController.infoMessage) || "")
@@ -191,11 +194,13 @@ Item {
         if (wifiSupported && !wifiAvailable) return "No Wi-Fi device is available.";
         return "";
     }
-    readonly property bool bluetoothEnabled: bluetoothAdapter ? bluetoothAdapter.enabled : false
-    readonly property bool bluetoothBusy: bluetoothAdapter
+    readonly property bool bluetoothEnabled: bluetoothAdapter
+        ? bluetoothAdapter.enabled && bluetoothAdapter.state !== BluetoothAdapterState.Blocked
+        : false
+    readonly property bool bluetoothBusy: bluetoothPowerOnPending || (bluetoothAdapter
         ? bluetoothAdapter.state === BluetoothAdapterState.Enabling
             || bluetoothAdapter.state === BluetoothAdapterState.Disabling
-        : false
+        : false)
     readonly property bool bluetoothPairingActive: !!(bluetoothPairingAgent && bluetoothPairingAgent.requestActive)
     readonly property bool bluetoothPairingRequiresInput: !!(bluetoothPairingAgent && bluetoothPairingAgent.requestRequiresInput)
     readonly property bool bluetoothPairingNumericInput: !!(bluetoothPairingAgent && bluetoothPairingAgent.requestNumericInput)
@@ -452,14 +457,11 @@ Item {
     }
 
     function toggleFocus() {
-        if (focusBusy)
+        if (!userConfig)
             return;
 
-        focusBusy = true;
-        if (focusEnabled)
-            focusDisableProcess.running = true;
-        else
-            focusEnableProcess.running = true;
+        userConfig.setDndEnabled(!userConfig.dndEnabled);
+        focusModeChanged(userConfig.dndEnabled);
     }
 
     function clearWifiPrompt() {
@@ -599,7 +601,7 @@ Item {
             if (nextOpen) {
                 if (bluetoothAdapter && bluetoothEnabled && !bluetoothAdapter.discovering) {
                     bluetoothAdapter.discovering = true;
-                    bluetoothInfoMessage = "Scanning for nearby devices...";
+                    bluetoothInfoMessage = "";
                     bluetoothScanStopTimer.restart();
                 }
             } else {
@@ -700,6 +702,7 @@ Item {
         if (emitSignals === undefined)
             emitSignals = true;
 
+        trayMenu.close();
         setConnectivityPanelOpen("wifi", false, emitSignals);
         setConnectivityPanelOpen("bluetooth", false, emitSignals);
         setConnectivityPanelOpen("power", false, emitSignals);
@@ -1025,7 +1028,7 @@ Item {
 
     function buildBluetoothStatusText() {
         if (!bluetoothAvailable) return "Unavailable";
-        if (!bluetoothEnabled) return "Off";
+        if (!bluetoothEnabled) return bluetoothBusy ? "Working..." : "Off";
 
         const devices = bluetoothDeviceValues || [];
         const connectedNames = [];
@@ -1055,7 +1058,31 @@ Item {
         if (bluetoothAdapter.discovering)
             bluetoothAdapter.discovering = false;
 
-        bluetoothAdapter.enabled = !bluetoothAdapter.enabled;
+        if (bluetoothEnabled) {
+            bluetoothAdapter.enabled = false;
+        } else if (bluetoothAdapter.state === BluetoothAdapterState.Blocked) {
+            bluetoothPowerOnPending = true;
+            bluetoothPowerOnTimeout.restart();
+            bluetoothUnblockProcess.exitSeen = false;
+            bluetoothUnblockProcess.running = true;
+        } else {
+            bluetoothAdapter.enabled = true;
+        }
+    }
+
+    function powerOnBluetoothIfUnblocked() {
+        if (!bluetoothPowerOnPending || !bluetoothAdapter
+                || bluetoothAdapter.state === BluetoothAdapterState.Blocked)
+            return;
+        bluetoothPowerOnPending = false;
+        bluetoothPowerOnTimeout.stop();
+        bluetoothAdapter.enabled = true;
+    }
+
+    function failBluetoothPowerOn(message) {
+        bluetoothPowerOnPending = false;
+        bluetoothPowerOnTimeout.stop();
+        bluetoothError = message;
     }
 
     function toggleBluetoothScan() {
@@ -1075,7 +1102,7 @@ Item {
             bluetoothScanStopTimer.stop();
         } else {
             bluetoothAdapter.discovering = true;
-            bluetoothInfoMessage = "Scanning for nearby devices...";
+            bluetoothInfoMessage = "";
             bluetoothScanStopTimer.restart();
         }
     }
@@ -1203,6 +1230,11 @@ Item {
     visible: opacity > 0
 
     Keys.onEscapePressed: function(event) {
+        if (trayMenu.shown) {
+            trayMenu.close();
+            event.accepted = true;
+            return;
+        }
         if (controlCenter.hasConnectivityPrompt) {
             if (controlCenter.wifiPendingPasswordSsid.length > 0)
                 controlCenter.clearWifiPrompt();
@@ -1233,6 +1265,11 @@ Item {
 
     Keys.onPressed: function(event) {
         if (event.key === Qt.Key_Escape) {
+            if (trayMenu.shown) {
+                trayMenu.close();
+                event.accepted = true;
+                return;
+            }
             if (controlCenter.hasConnectivityPrompt) {
                 if (controlCenter.wifiPendingPasswordSsid.length > 0)
                     controlCenter.clearWifiPrompt();
@@ -1333,7 +1370,6 @@ Item {
         SystemServices.requestVolume();
         SystemServices.requestMicVolume();
         refreshBatteryModeState();
-        focusStateProcess.running = true;
     }
 
     Behavior on opacity {
@@ -1377,20 +1413,6 @@ Item {
             id: batteryDrawerProgressAnimation
             duration: 240
             easing.type: Easing.OutCubic
-        }
-    }
-
-    Process {
-        id: focusStateProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client --get-dnd; fi"]
-        running: false
-
-        stdout: SplitParser {
-            onRead: function(line) {
-                const enabled = line.trim().toLowerCase() === "true";
-                controlCenter.focusEnabled = enabled;
-                controlCenter.focusModeChanged(enabled);
-            }
         }
     }
 
@@ -1470,31 +1492,35 @@ Item {
         }
     }
 
+    // BlueZ ignores power-on while rfkill soft-blocked; unblock first then enable once unblocked.
     Process {
-        id: focusEnableProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client -dn; else exit 127; fi"]
+        id: bluetoothUnblockProcess
+        property bool exitSeen: false
+        command: ["rfkill", "unblock", "bluetooth"]
         running: false
-
         onExited: function(exitCode) {
-            controlCenter.focusBusy = false;
-            controlCenter.focusEnabled = exitCode === 0;
-            controlCenter.focusModeChanged(controlCenter.focusEnabled);
-            if (exitCode === 0)
-                controlCenter.requestNotification("Focus", "Focus enabled", "Notifications paused");
+            bluetoothUnblockProcess.exitSeen = true;
+            if (exitCode !== 0) {
+                controlCenter.failBluetoothPowerOn("Could not unblock Bluetooth (rfkill).");
+                return;
+            }
+            controlCenter.powerOnBluetoothIfUnblocked();
+        }
+        onRunningChanged: {
+            if (!bluetoothUnblockProcess.running && !bluetoothUnblockProcess.exitSeen
+                    && controlCenter.bluetoothPowerOnPending)
+                controlCenter.failBluetoothPowerOn("Could not run rfkill to unblock Bluetooth.");
         }
     }
 
-    Process {
-        id: focusDisableProcess
-        command: ["sh", "-c", "if command -v swaync-client >/dev/null 2>&1; then swaync-client -df; else exit 127; fi"]
-        running: false
-
-        onExited: function(exitCode) {
-            controlCenter.focusBusy = false;
-            controlCenter.focusEnabled = false;
-            controlCenter.focusModeChanged(false);
-            if (exitCode === 0)
-                controlCenter.requestNotification("Focus", "Focus disabled", "");
+    Timer {
+        id: bluetoothPowerOnTimeout
+        interval: 4000
+        repeat: false
+        onTriggered: {
+            controlCenter.powerOnBluetoothIfUnblocked();
+            if (controlCenter.bluetoothPowerOnPending)
+                controlCenter.failBluetoothPowerOn("Bluetooth is still blocked, possibly by a hardware switch.");
         }
     }
 
@@ -1745,6 +1771,10 @@ Item {
         function onDiscoveringChanged() {
             if (!controlCenter.bluetoothAdapter.discovering)
                 bluetoothScanStopTimer.stop();
+        }
+
+        function onStateChanged() {
+            controlCenter.powerOnBluetoothIfUnblocked();
         }
     }
 
@@ -2314,7 +2344,6 @@ Item {
                     MouseArea {
                         id: focusButtonMouse
                         anchors.fill: parent
-                        enabled: !controlCenter.focusBusy
                         hoverEnabled: true
                         onClicked: controlCenter.toggleFocus()
                     }
@@ -2326,49 +2355,17 @@ Item {
                         width: parent.width
                         height: quickTogglesCard.toggleIconBoxHeight
 
-                        Shape {
+                        DndBellIcon {
                             id: focusIcon
                             anchors.centerIn: parent
-                            width: 24
-                            height: 24
-                            scale: focusButtonMouse.pressed ? 0.94 : 1.0
-                            opacity: controlCenter.focusBusy ? 0.5 : 1.0
-                            preferredRendererType: Shape.CurveRenderer
+                            iconScale: focusButtonMouse.pressed ? 0.94 : 1.0
+                            slashProgress: focusButton.slashProgress
+                            strokeColor: focusButton.iconColor
 
-                            Behavior on scale {
+                            Behavior on iconScale {
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutCubic
-                                }
-                            }
-
-                            ShapePath {
-                                fillColor: StyleTokens.transparent
-                                strokeColor: focusButton.iconColor
-                                strokeWidth: 2
-                                capStyle: ShapePath.RoundCap
-                                joinStyle: ShapePath.RoundJoin
-
-                                PathSvg {
-                                    path: "M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"
-                                }
-                            }
-
-                            ShapePath {
-                                fillColor: StyleTokens.transparent
-                                strokeColor: focusButton.iconColor
-                                strokeWidth: 2.1
-                                capStyle: ShapePath.RoundCap
-                                joinStyle: ShapePath.RoundJoin
-
-                                PathMove {
-                                    x: 1
-                                    y: 1
-                                }
-
-                                PathLine {
-                                    x: 1 + 22 * focusButton.slashProgress
-                                    y: 1 + 22 * focusButton.slashProgress
                                 }
                             }
                         }
@@ -2385,7 +2382,6 @@ Item {
                         font.family: textFontFamily
                         font.weight: Font.Medium
                         elide: Text.ElideRight
-                        opacity: controlCenter.focusBusy ? 0.5 : 1.0
                     }
                 }
 
@@ -2478,6 +2474,10 @@ Item {
                 y: -height + controlCenter.batteryDrawerProgress * (controlCenter.batteryModeCardHeight + controlCenter.batteryDrawerContentGap + height)
                 opacity: Math.min(1, controlCenter.batteryDrawerProgress * 1.35)
                 clip: true
+                onItemActivated: controlCenter.closeRequested()
+                onMenuRequested: function(item, anchor) {
+                    trayMenu.openFor(item, anchor);
+                }
             }
 
             DrawerRecorderCard {
@@ -2785,5 +2785,13 @@ Item {
                 }
             }
         }
+    }
+
+    TrayMenu {
+        id: trayMenu
+        anchors.fill: parent
+        anchors.margins: -controlCenter.anchors.margins
+        z: 10
+        onEntryTriggered: controlCenter.closeRequested()
     }
 }

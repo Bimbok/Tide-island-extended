@@ -1,5 +1,6 @@
 import QtQuick
 import IslandBackend
+import "../common"
 
 Rectangle {
     id: root

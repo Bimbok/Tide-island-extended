@@ -16,13 +16,20 @@ echo "Copying modified QML and JS files to $TARGET_DIR..."
 sudo cp -rv "$ROOT_DIR/qml/spotlight" "$TARGET_DIR/qml/"
 sudo cp -rv "$ROOT_DIR/qml/common" "$TARGET_DIR/qml/"
 sudo cp -rv "$ROOT_DIR/qml/controlcenter" "$TARGET_DIR/qml/"
-sudo cp -v "$ROOT_DIR/qml/island/ApplicationLauncherLayer.qml" "$TARGET_DIR/qml/island/"
+sudo cp -rv "$ROOT_DIR/qml/connectivity" "$TARGET_DIR/qml/"
+sudo cp -rv "$ROOT_DIR/qml/island" "$TARGET_DIR/qml/"
 sudo cp -v "$ROOT_DIR/DynamicIslandWindow.qml" "$TARGET_DIR/"
 sudo cp -v "$ROOT_DIR/shell.qml" "$TARGET_DIR/"
 
-# Copy compiled backend binaries if present
+# Copy compiled backend binaries if present (prefer the newest build directory)
 BUILD_DIR=""
-if [[ -f "$ROOT_DIR/build-release-installer/libIslandBackend.so" ]]; then
+if [[ -f "$ROOT_DIR/build-release-installer/libIslandBackend.so" && -f "$ROOT_DIR/build/libIslandBackend.so" ]]; then
+    if [[ "$ROOT_DIR/build/libIslandBackend.so" -nt "$ROOT_DIR/build-release-installer/libIslandBackend.so" ]]; then
+        BUILD_DIR="$ROOT_DIR/build"
+    else
+        BUILD_DIR="$ROOT_DIR/build-release-installer"
+    fi
+elif [[ -f "$ROOT_DIR/build-release-installer/libIslandBackend.so" ]]; then
     BUILD_DIR="$ROOT_DIR/build-release-installer"
 elif [[ -f "$ROOT_DIR/build/libIslandBackend.so" ]]; then
     BUILD_DIR="$ROOT_DIR/build"

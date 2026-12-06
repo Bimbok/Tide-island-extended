@@ -24,11 +24,13 @@
 , power-profiles-daemon ? null
 , bluez ? null
 , networkmanager ? null
+, util-linux ? null
+, xdg-utils ? null
 }:
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "tide-island";
-  version = "1.4.0";
+  version = "1.5.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -83,6 +85,8 @@ stdenv.mkDerivation (finalAttrs: {
       bluez
       networkmanager
       python3
+      util-linux
+      xdg-utils
     ])}"
   ];
 
@@ -101,6 +105,8 @@ stdenv.mkDerivation (finalAttrs: {
       bluez
       networkmanager
       python3
+      util-linux
+      xdg-utils
     ]);
     qmlImportPaths = "$out/lib/qt6/qml:${kdePackages.qtdeclarative}/lib/qt-6/qml:${kdePackages.qt5compat}/lib/qt-6/qml";
   in ''
@@ -114,7 +120,7 @@ stdenv.mkDerivation (finalAttrs: {
   meta = with lib; {
     description = "Dynamic Island desktop shell for Wayland compositors (Hyprland & niri)";
     homepage = "https://github.com/Bimbok/Tide-island-extended";
-    license = licenses.mit;
+    license = licenses.gpl3Plus;
     platforms = platforms.linux;
     mainProgram = "tide-island";
   };

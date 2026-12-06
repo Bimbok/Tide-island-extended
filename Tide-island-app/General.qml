@@ -77,7 +77,7 @@ PagePanel {
         Item {
             id: content
             width: scroller.width
-            height: weatherPanel.y + weatherPanel.height + 40
+            height: notificationsPanel.y + notificationsPanel.height + 40
 
             Text {
                 id: title
@@ -131,7 +131,26 @@ PagePanel {
 
                     IslandStyleRow { width: parent.width }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
+
+                    ConfigSwitchRow {
+                        title: "Above Fullscreen"
+                        description: "Keep the island visible above fullscreen windows using the overlay layer"
+                        keyName: "islandAboveFullscreen"
+                        fallbackValue: false
+                        width: parent.width
+                    }
+
+                    ConfigSplitLine { width: parent.width }
+
+                    OutputsRow {
+                        title: "Display Outputs"
+                        description: "Comma-separated monitor names (empty shows on all monitors)"
+                        keyName: "islandOutputs"
+                        width: parent.width
+                    }
+
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Island Width"
@@ -142,7 +161,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Island Height"
@@ -153,7 +172,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Background Transparency"
@@ -166,7 +185,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     Item {
                         width: parent.width
@@ -237,11 +256,11 @@ PagePanel {
                         }
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ClockFormatRow { width: parent.width }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Reserved Top Space"
@@ -253,7 +272,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Top Margin"
@@ -265,7 +284,7 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine { width: parent.width }
+                    ConfigSplitLine { width: parent.width }
 
                     ConfigRow {
                         title: "Island Position"
@@ -378,11 +397,11 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine {
+                    ConfigSplitLine {
                         width: parent.width
                     }
 
-                    SwitchRow {
+                    ConfigSwitchRow {
                         title: "Blur Wallpaper"
                         description: "Apply blur effect to the lockscreen wallpaper"
                         keyName: "lockscreenBlur"
@@ -390,11 +409,11 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine {
+                    ConfigSplitLine {
                         width: parent.width
                     }
 
-                    SwitchRow {
+                    ConfigSwitchRow {
                         title: "Media Player"
                         description: "Show active media player and track controls on the lockscreen"
                         keyName: "lockscreenMedia"
@@ -402,11 +421,11 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine {
+                    ConfigSplitLine {
                         width: parent.width
                     }
 
-                    SwitchRow {
+                    ConfigSwitchRow {
                         title: "Power Actions"
                         description: "Show sleep, restart, and power off buttons on the lockscreen"
                         keyName: "lockscreenPowerActions"
@@ -414,11 +433,11 @@ PagePanel {
                         width: parent.width
                     }
 
-                    SplitLine {
+                    ConfigSplitLine {
                         width: parent.width
                     }
 
-                    SwitchRow {
+                    ConfigSwitchRow {
                         title: "Battery Status"
                         description: "Show live battery percentage and charging indicator"
                         keyName: "lockscreenShowBattery"
@@ -503,12 +522,67 @@ PagePanel {
                 height: implicitHeight
             }
 
-        }
-    }
+            Text {
+                id: notificationsTitle
+                text: "Notifications & Focus"
+                anchors.top: weatherPanel.bottom
+                anchors.topMargin: 34
+                anchors.left: parent.left
+                anchors.leftMargin: 32
+                anchors.right: parent.right
+                anchors.rightMargin: 40
+                font.family: Theme.titleFontFamily
+                font.pixelSize: 23
+                color: Theme.textColor
+            }
 
-    component SplitLine: Rectangle {
-        height: 1
-        color: Theme.splitLineColor
+            Rectangle {
+                id: notificationsPanel
+                color: Theme.cardBgColor
+                radius: 16
+                border.width: 1
+                border.color: Theme.splitLineColor
+                anchors.top: notificationsTitle.bottom
+                anchors.topMargin: 15
+                anchors.left: parent.left
+                anchors.leftMargin: 30
+                anchors.right: parent.right
+                anchors.rightMargin: 40
+                height: notificationsColumn.implicitHeight + 36
+
+                Column {
+                    id: notificationsColumn
+                    anchors.top: parent.top
+                    anchors.topMargin: 18
+                    anchors.left: parent.left
+                    anchors.leftMargin: 18
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18
+                    spacing: 16
+
+                    ConfigSwitchRow {
+                        title: "Do Not Disturb"
+                        description: "Silence popup notification banners and store them in Notification History"
+                        keyName: "dndEnabled"
+                        fallbackValue: false
+                        width: parent.width
+                    }
+
+                    ConfigSplitLine {
+                        width: parent.width
+                    }
+
+                    ConfigSwitchRow {
+                        title: "Allow Critical Alerts"
+                        description: "Let urgent notifications break through while Do Not Disturb is active"
+                        keyName: "dndAllowCritical"
+                        fallbackValue: true
+                        width: parent.width
+                    }
+                }
+            }
+
+        }
     }
 
     component ConfigRow: Item {
@@ -572,6 +646,69 @@ PagePanel {
             if (numeric) {
                 field.text = String(root.saveInt(row.keyName, field.text, Number(row.fallbackText), row.minimumValue, row.maximumValue))
             }
+        }
+    }
+
+    component OutputsRow: Item {
+        id: row
+
+        property string title: ""
+        property string description: ""
+        property string keyName: "islandOutputs"
+
+        height: 49
+
+        Text {
+            id: labelTitle
+            text: row.title
+            font.family: Theme.textFontFamily
+            font.pixelSize: 18
+            color: Theme.textColor
+            anchors.top: parent.top
+            anchors.left: parent.left
+        }
+
+        Text {
+            text: row.description
+            font.family: Theme.textFontFamily
+            font.pixelSize: 14
+            anchors.top: labelTitle.bottom
+            anchors.topMargin: 5
+            anchors.left: labelTitle.left
+            width: Math.max(80, parent.width - field.width - 28)
+            color: Theme.subtleTextColor
+            elide: Text.ElideRight
+        }
+
+        ConfigTextField {
+            id: field
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 230
+            height: 36
+            placeholderText: "All outputs (e.g. eDP-1, DP-1)"
+
+            Component.onCompleted: {
+                const raw = ConfigStore.value(row.keyName, [])
+                if (Array.isArray(raw)) {
+                    text = raw.map(v => String(v).trim()).filter(v => v.length > 0).join(", ")
+                } else {
+                    text = ""
+                }
+            }
+
+            onAccepted: row.commit()
+            onEditingFinished: row.commit()
+        }
+
+        function commit() {
+            const parts = field.text.split(",").map(s => s.trim()).filter(s => s.length > 0)
+            field.text = parts.join(", ")
+            if (parts.length > 0)
+                ConfigStore.setValue(row.keyName, parts)
+            else
+                ConfigStore.remove(row.keyName)
+            ConfigStore.save()
         }
     }
 
@@ -1017,105 +1154,6 @@ PagePanel {
                 ConfigStore.setValue(row.keyName, val);
                 ConfigStore.save();
                 avatarVersion++;
-            }
-        }
-    }
-
-    component SwitchRow: Item {
-        id: row
-
-        property string title: ""
-        property string description: ""
-        property string keyName: ""
-        property bool fallbackValue: true
-
-        height: 49
-
-        Text {
-            id: switchTitle
-            text: row.title
-            font.family: Theme.textFontFamily
-            font.pixelSize: 18
-            color: Theme.textColor
-            anchors.top: parent.top
-            anchors.left: parent.left
-        }
-
-        Text {
-            text: row.description
-            font.family: Theme.textFontFamily
-            font.pixelSize: 14
-            anchors.top: switchTitle.bottom
-            anchors.topMargin: 5
-            anchors.left: switchTitle.left
-            width: Math.max(80, parent.width - sw.width - 28)
-            color: Theme.subtleTextColor
-            elide: Text.ElideRight
-        }
-
-        StyledSwitch {
-            id: sw
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: root.boolValue(row.keyName, row.fallbackValue)
-
-            onToggled: function(checked) {
-                ConfigStore.setValue(row.keyName, checked)
-                ConfigStore.save()
-            }
-        }
-    }
-
-    component StyledSwitch: Item {
-        id: control
-
-        signal toggled(bool checked)
-
-        property bool checked: false
-
-        width: 48
-        height: 26
-
-        Rectangle {
-            id: track
-
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40
-            height: 24
-            radius: 12
-            color: control.checked ? Theme.accentColor : Theme.componentBgColor
-            border.width: 1
-            border.color: control.checked ? Theme.accentColor : Theme.inputBorderColor
-
-            Behavior on color {
-                ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        Rectangle {
-            id: knob
-
-            width: 18
-            height: 18
-            radius: 9
-            x: control.checked ? 22 : 6
-            y: 3
-            color: Theme.cardBgColor
-            border.width: 0
-
-            Behavior on x {
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                control.checked = !control.checked
-                control.toggled(control.checked)
             }
         }
     }

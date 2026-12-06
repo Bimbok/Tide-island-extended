@@ -1,6 +1,8 @@
 #include "SystemServices.h"
+#include "../common/ScopedLaunch.h"
 
 #include <QtTest>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QVariantList>
@@ -540,6 +542,43 @@ private slots:
         SystemServices services;
         QVERIFY(!services.launchApplication({}));
         QVERIFY(!services.launchApplication({QStringLiteral("%u"), QStringLiteral("%F")}));
+    }
+
+    void testScopedCommandAndChildEnvironment()
+    {
+        ScopedLaunch::resetProbe();
+
+        QProcessEnvironment env;
+        env.insert(QStringLiteral("HOME"), QStringLiteral("/home/tester"));
+        env.insert(QStringLiteral("INVOCATION_ID"), QStringLiteral("abc123"));
+        env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), QStringLiteral("tok"));
+        env.insert(QStringLiteral("TIDE_ISLAND_LAUNCHER"), QStringLiteral("1"));
+        env.insert(QStringLiteral("MALLOC_CONF"), QStringLiteral("narenas:1"));
+        env.insert(QStringLiteral("TIDE_ISLAND_ORIGINAL_MALLOC_CONF"), QStringLiteral("dirty_decay_ms:5000"));
+        env.insert(QStringLiteral("QML_IMPORT_PATH"), QStringLiteral("/usr/lib/qt6/qml"));
+
+        const QProcessEnvironment cleaned = ScopedLaunch::childEnvironment(env);
+        QCOMPARE(cleaned.value(QStringLiteral("HOME")), QStringLiteral("/home/tester"));
+        QVERIFY(!cleaned.contains(QStringLiteral("INVOCATION_ID")));
+        QVERIFY(!cleaned.contains(QStringLiteral("XDG_ACTIVATION_TOKEN")));
+        QVERIFY(!cleaned.contains(QStringLiteral("TIDE_ISLAND_LAUNCHER")));
+        QVERIFY(!cleaned.contains(QStringLiteral("TIDE_ISLAND_ORIGINAL_MALLOC_CONF")));
+        QCOMPARE(cleaned.value(QStringLiteral("MALLOC_CONF")), QStringLiteral("dirty_decay_ms:5000"));
+        QVERIFY(!cleaned.contains(QStringLiteral("QML_IMPORT_PATH")));
+
+        SystemServices services;
+        QVERIFY(services.scopedCommand({}).isEmpty());
+
+        const QStringList command = services.scopedCommand({
+            QStringLiteral("sh"), QStringLiteral("-c"),
+            QStringLiteral("printf '%s' \"$1\"; exit 3"),
+            QStringLiteral("sh"), QStringLiteral("$HOME a b")
+        });
+        QProcess process;
+        process.start(command.first(), command.mid(1));
+        QVERIFY(process.waitForFinished(5000));
+        QCOMPARE(QString::fromUtf8(process.readAllStandardOutput()), QStringLiteral("$HOME a b"));
+        QCOMPARE(process.exitCode(), 3);
     }
 };
 

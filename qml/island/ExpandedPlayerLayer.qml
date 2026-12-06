@@ -2,7 +2,7 @@ import QtQuick
 import IslandBackend
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
-import "../controlcenter"
+import "../common"
 
 Item {
     id: root

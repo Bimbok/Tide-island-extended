@@ -68,6 +68,9 @@ qt_add_qml_module(tide-island-config-app
         ConfigStore.qml
         PagePanel.qml
         ConfigTextField.qml
+        ConfigSplitLine.qml
+        ConfigSwitch.qml
+        ConfigSwitchRow.qml
         HiddenPathDialog.qml
         General.qml
         CustomPage.qml
