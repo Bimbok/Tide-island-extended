@@ -52,6 +52,7 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     kdePackages.qtbase
     kdePackages.qtdeclarative
+    kdePackages.qtmultimedia
     kdePackages.qt5compat
     kdePackages.qtwayland
     kdePackages.qtshadertools

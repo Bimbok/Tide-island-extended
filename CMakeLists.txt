@@ -10,7 +10,7 @@ set(CMAKE_AUTOUIC ON)
 
 option(TIDE_ISLAND_WITH_NIRI "Build niri compositor integration" ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network DBus Test Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network DBus Test Concurrent Multimedia)
 find_library(UDEV_LIB NAMES udev REQUIRED)
 
 add_executable(lyricsmpris
@@ -391,6 +391,31 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/lyricsmpris_runtime_tests.cpp")
     set_tests_properties(lyricsmpris_runtime PROPERTIES TIMEOUT 20)
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/camera_controller_tests.cpp")
+    add_executable(camera_controller_tests
+        tests/camera_controller_tests.cpp
+        backend/CameraController.h
+        backend/CameraController.cpp
+    )
+
+    target_include_directories(camera_controller_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/backend
+    )
+
+    target_link_libraries(camera_controller_tests PRIVATE
+        Qt6::Core
+        Qt6::Gui
+        Qt6::Qml
+        Qt6::Multimedia
+        Qt6::Test
+    )
+
+    add_test(NAME camera_controller COMMAND camera_controller_tests)
+    set_tests_properties(camera_controller PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
+endif()
+
 add_subdirectory(Tide-island-app)
 
 # Main Backend Module (Combining all C++ components)
@@ -423,6 +448,8 @@ qt_add_qml_module(IslandBackend
         backend/WifiNetworkModel.cpp
         backend/ScreenRecorderController.h
         backend/ScreenRecorderController.cpp
+        backend/CameraController.h
+        backend/CameraController.cpp
         backend/SystemGlanceBackend.h
         backend/SystemGlanceBackend.cpp
 )
@@ -449,6 +476,7 @@ target_link_libraries(IslandBackend PRIVATE
     Qt6::Network
     Qt6::DBus
     Qt6::Concurrent
+    Qt6::Multimedia
     ${UDEV_LIB}
 )
 
