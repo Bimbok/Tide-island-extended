@@ -1,5 +1,6 @@
 import QtQuick
 import QtMultimedia
+import Qt5Compat.GraphicalEffects
 import IslandBackend
 import "../common"
 
@@ -120,24 +121,66 @@ FocusScope {
             height: parent.height - modeBarRow.height - bottomControls.height - 20
             radius: 20
             color: StyleTokens.black
-            border.width: 1
-            border.color: root.isRecording
-                ? StyleTokens.withAlpha(StyleTokens.danger, 0.55)
-                : StyleTokens.surfaceBorder
+            antialiasing: true
             clip: true
 
-            Behavior on border.color {
-                ColorAnimation { duration: 180 }
+            Rectangle {
+                id: viewfinderMask
+                anchors.fill: parent
+                radius: viewfinderFrame.radius
+                color: StyleTokens.white
+                antialiasing: true
+                visible: false
+                layer.enabled: root.showCondition
             }
 
-            VideoOutput {
-                id: viewfinder
+            Item {
+                id: viewfinderMaskedContent
                 anchors.fill: parent
-                fillMode: VideoOutput.PreserveAspectCrop
-                visible: root.hasCamera
-                transform: Scale {
-                    origin.x: viewfinder.width / 2
-                    xScale: root.mirrorPreview ? -1 : 1
+                layer.enabled: root.showCondition
+                layer.smooth: true
+                layer.effect: OpacityMask {
+                    maskSource: viewfinderMask
+                }
+
+                VideoOutput {
+                    id: viewfinder
+                    anchors.fill: parent
+                    fillMode: VideoOutput.PreserveAspectCrop
+                    visible: root.hasCamera
+                    transform: Scale {
+                        origin.x: viewfinder.width / 2
+                        xScale: root.mirrorPreview ? -1 : 1
+                    }
+                }
+
+                // Subtle Shutter Flash Overlay
+                Rectangle {
+                    id: shutterFlash
+                    anchors.fill: parent
+                    color: StyleTokens.white
+                    opacity: 0
+                    visible: opacity > 0.001
+
+                    SequentialAnimation {
+                        id: shutterFlashAnim
+                        NumberAnimation {
+                            target: shutterFlash
+                            property: "opacity"
+                            from: 0
+                            to: 0.78
+                            duration: 55
+                            easing.type: Easing.OutQuad
+                        }
+                        NumberAnimation {
+                            target: shutterFlash
+                            property: "opacity"
+                            from: 0.78
+                            to: 0
+                            duration: 185
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
             }
 
@@ -148,6 +191,8 @@ FocusScope {
 
                 Rectangle {
                     anchors.fill: parent
+                    radius: viewfinderFrame.radius
+                    antialiasing: true
                     color: StyleTokens.withAlpha(StyleTokens.panel, 0.92)
                 }
 
@@ -195,32 +240,20 @@ FocusScope {
                 }
             }
 
-            // Subtle Shutter Flash Overlay
+            // Crisp Rounded Border Overlay
             Rectangle {
-                id: shutterFlash
                 anchors.fill: parent
-                color: StyleTokens.white
-                opacity: 0
-                visible: opacity > 0.001
+                z: 10
+                radius: viewfinderFrame.radius
+                color: StyleTokens.transparent
+                border.width: 1
+                border.color: root.isRecording
+                    ? StyleTokens.withAlpha(StyleTokens.danger, 0.55)
+                    : StyleTokens.surfaceBorder
+                antialiasing: true
 
-                SequentialAnimation {
-                    id: shutterFlashAnim
-                    NumberAnimation {
-                        target: shutterFlash
-                        property: "opacity"
-                        from: 0
-                        to: 0.78
-                        duration: 55
-                        easing.type: Easing.OutQuad
-                    }
-                    NumberAnimation {
-                        target: shutterFlash
-                        property: "opacity"
-                        from: 0.78
-                        to: 0
-                        duration: 185
-                        easing.type: Easing.OutCubic
-                    }
+                Behavior on border.color {
+                    ColorAnimation { duration: 180 }
                 }
             }
 
@@ -412,11 +445,19 @@ FocusScope {
                 width: 46
                 height: 46
                 radius: 12
-                clip: true
+                antialiasing: true
                 color: StyleTokens.module
-                border.width: 1
-                border.color: thumbMouse.containsMouse ? StyleTokens.accent : StyleTokens.surfaceBorder
                 opacity: root.lastCapturePath.length > 0 ? 1.0 : 0.45
+
+                Rectangle {
+                    id: thumbMask
+                    anchors.fill: parent
+                    radius: thumbTile.radius
+                    color: StyleTokens.white
+                    antialiasing: true
+                    visible: false
+                    layer.enabled: root.showCondition
+                }
 
                 Image {
                     anchors.fill: parent
@@ -428,6 +469,21 @@ FocusScope {
                         : ""
                     sourceSize: Qt.size(96, 96)
                     cache: false
+                    layer.enabled: visible && status === Image.Ready
+                    layer.smooth: true
+                    layer.effect: OpacityMask {
+                        maskSource: thumbMask
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    z: 2
+                    radius: thumbTile.radius
+                    color: StyleTokens.transparent
+                    border.width: 1
+                    border.color: thumbMouse.containsMouse ? StyleTokens.accent : StyleTokens.surfaceBorder
+                    antialiasing: true
                 }
 
                 Text {
