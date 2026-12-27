@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/preview/banner.jpg" width="100%" alt="Tide Island Extended Banner">
+  <img src="docs/preview/banner.webp" width="100%" alt="Tide Island Extended Banner">
 </p>
 
 <p align="center">
@@ -68,7 +68,12 @@ Built with **Quickshell**, **QML**, and **C++/Qt 6**, all animations are hardwar
 
 ### Unified Spotlight Search
 <p align="center">
-  <img src="docs/preview/spotlight.jpg" width="85%" alt="Unified Spotlight Search and Clipboard Manager" />
+  <img src="docs/preview/spotlight.webp" width="85%" alt="Unified Spotlight Search and Clipboard Manager" />
+</p>
+
+### Native Camera Module
+<p align="center">
+  <img src="docs/preview/camera.webp" width="60%" alt="Native Camera Module" />
 </p>
 
 ### Native Dynamic Island Lockscreen
