@@ -407,7 +407,7 @@ pacman_install_dependencies() {
     vulkan-headers jemalloc cli11 spirv-tools pam
   )
   local runtime_packages=(
-    qt6-base qt6-declarative qt6-5compat qt6-wayland
+    qt6-base qt6-declarative qt6-5compat qt6-multimedia qt6-wayland
     qt6-shadertools qt6-svg
     libdrm wayland wayland-protocols mesa
     dbus wireplumber pipewire libpulse
@@ -466,6 +466,7 @@ apt_install_dependencies() {
     git build-essential cmake ninja-build pkg-config
     qt6-base-dev qt6-base-private-dev
     qt6-declarative-dev qt6-declarative-private-dev
+    qt6-multimedia-dev
     qt6-wayland qt6-wayland-dev qt6-wayland-private-dev
     qt6-shadertools-dev libqt6svg6 libqt6svg6-dev
     libudev-dev libdrm-dev libwayland-dev wayland-protocols
@@ -474,6 +475,7 @@ apt_install_dependencies() {
   )
   local runtime_packages=(
     qml6-module-qt5compat-graphicaleffects
+    qml6-module-qtmultimedia
     qml6-module-qtquick-controls qml6-module-qtquick-dialogs
     qt6-wayland libqt6svg6
     wireplumber pipewire pulseaudio-utils brightnessctl dbus upower bluez
@@ -531,14 +533,14 @@ dnf_install_dependencies() {
   local build_packages=(
     git gcc-c++ cmake ninja-build pkgconf-pkg-config
     qt6-qtbase-devel qt6-qtbase-private-devel
-    qt6-qtdeclarative-devel qt6-qtwayland-devel
+    qt6-qtdeclarative-devel qt6-qtmultimedia-devel qt6-qtwayland-devel
     qt6-qtshadertools-devel qt6-qtsvg-devel
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
     pipewire-devel pam-devel
     mesa-libgbm-devel vulkan-headers jemalloc-devel cli11-devel spirv-tools-devel
   )
   local runtime_packages=(
-    qt6-qt5compat
+    qt6-qt5compat qt6-qtmultimedia
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-daemon upower bluez bluez-tools
     polkit zenity xdg-utils NetworkManager wl-clipboard cliphist power-profiles-daemon
     python3 psmisc cava
@@ -592,14 +594,14 @@ dnf_install_dependencies() {
 zypper_install_dependencies() {
   local build_packages=(
     git gcc-c++ cmake ninja pkg-config
-    qt6-base-devel qt6-declarative-devel qt6-wayland-devel
+    qt6-base-devel qt6-declarative-devel qt6-multimedia-devel qt6-wayland-devel
     qt6-shadertools-devel qt6-svg-devel
     systemd-devel libdrm-devel wayland-devel wayland-protocols-devel
     pipewire-devel pam-devel
     Mesa-libgbm-devel vulkan-headers libjemalloc-devel cli11-devel spirv-tools-devel
   )
   local runtime_packages=(
-    qt6-qt5compat-imports
+    qt6-qt5compat-imports qt6-multimedia-imports
     wireplumber pipewire pulseaudio-utils brightnessctl dbus-1 upower bluez
     polkit zenity xdg-utils NetworkManager wl-clipboard cliphist power-profiles-daemon
     python3 psmisc cava

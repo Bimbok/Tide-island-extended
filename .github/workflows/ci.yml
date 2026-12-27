@@ -21,7 +21,7 @@ jobs:
       - name: Update system & install dependencies
         run: |
           pacman -Syu --noconfirm --needed \
-            cmake ninja git pkgconf qt6-base qt6-declarative \
+            cmake ninja git pkgconf qt6-base qt6-declarative qt6-multimedia \
             pipewire wireplumber pam
 
       - name: Check out repository

@@ -38,8 +38,16 @@ fi
 if [[ -n "$BUILD_DIR" ]]; then
     echo "Copying backend libraries from $BUILD_DIR..."
     sudo cp -v "$BUILD_DIR/libIslandBackend.so" /usr/lib/
-    if [[ -d /usr/lib/qt6/qml/IslandBackend && -f "$BUILD_DIR/IslandBackend/libIslandBackendplugin.so" ]]; then
-        sudo cp -v "$BUILD_DIR/IslandBackend/libIslandBackendplugin.so" /usr/lib/qt6/qml/IslandBackend/
+    if [[ -d /usr/lib/qt6/qml/IslandBackend ]]; then
+        if [[ -f "$BUILD_DIR/IslandBackend/libIslandBackendplugin.so" ]]; then
+            sudo cp -v "$BUILD_DIR/IslandBackend/libIslandBackendplugin.so" /usr/lib/qt6/qml/IslandBackend/
+        fi
+        if [[ -f "$BUILD_DIR/IslandBackend/qmldir" ]]; then
+            sudo cp -v "$BUILD_DIR/IslandBackend/qmldir" /usr/lib/qt6/qml/IslandBackend/
+        fi
+        if [[ -f "$BUILD_DIR/IslandBackend/IslandBackend.qmltypes" ]]; then
+            sudo cp -v "$BUILD_DIR/IslandBackend/IslandBackend.qmltypes" /usr/lib/qt6/qml/IslandBackend/
+        fi
     fi
     if [[ -f "$BUILD_DIR/Tide-island-app/tide-island-config-app" ]]; then
         sudo cp -v "$BUILD_DIR/Tide-island-app/tide-island-config-app" /usr/bin/

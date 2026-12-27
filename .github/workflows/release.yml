@@ -25,15 +25,16 @@ jobs:
             install: >-
               dnf install -y gcc-c++ cmake ninja-build pkgconf-pkg-config git
               tar dbus-daemon qt6-qtbase-devel qt6-qtdeclarative-devel
-              qt6-qt5compat systemd-devel pipewire-devel pulseaudio-utils
+              qt6-qtmultimedia-devel qt6-qt5compat systemd-devel pipewire-devel pulseaudio-utils
           - name: Debian 13
             image: debian:trixie
             experimental: false
             install: >-
               apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y
               build-essential cmake ninja-build pkg-config git tar dbus
-              qt6-base-dev qt6-declarative-dev libudev-dev
-              qml6-module-qt5compat-graphicaleffects libpipewire-0.3-dev pulseaudio-utils
+              qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libudev-dev
+              qml6-module-qt5compat-graphicaleffects qml6-module-qtmultimedia
+              libpipewire-0.3-dev pulseaudio-utils
           - name: openSUSE Tumbleweed
             image: opensuse/tumbleweed
             experimental: true
@@ -41,7 +42,8 @@ jobs:
               zypper --non-interactive --gpg-auto-import-keys refresh &&
               zypper --non-interactive install --no-recommends gcc-c++ cmake
               ninja pkg-config git tar gzip dbus-1 qt6-base-devel
-              qt6-declarative-devel qt6-qt5compat-imports systemd-devel pipewire-devel pulseaudio-utils
+              qt6-declarative-devel qt6-multimedia-devel qt6-qt5compat-imports
+              qt6-multimedia-imports systemd-devel pipewire-devel pulseaudio-utils
     container:
       image: ${{ matrix.image }}
 
@@ -104,7 +106,7 @@ jobs:
           pacman-key --populate archlinux || true
           pacman -Syu --noconfirm --needed \
             git cmake ninja pkgconf sudo \
-            qt6-base qt6-declarative qt6-5compat qt6-wayland qt6-shadertools qt6-svg \
+            qt6-base qt6-declarative qt6-5compat qt6-multimedia qt6-wayland qt6-shadertools qt6-svg \
             systemd-libs wayland wayland-protocols mesa libdrm \
             cava cliphist pipewire wireplumber libpulse brightnessctl upower \
             bluez bluez-utils polkit zenity networkmanager wl-clipboard python psmisc quickshell
