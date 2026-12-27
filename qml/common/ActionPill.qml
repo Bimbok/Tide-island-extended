@@ -24,6 +24,7 @@ Rectangle {
     property int fontSize: 10
     property int iconSize: 11
     property int horizontalPadding: 8
+    property real maxLabelWidth: 0
 
     signal clicked()
 
@@ -59,6 +60,8 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            width: root.maxLabelWidth > 0 ? Math.min(root.maxLabelWidth, implicitWidth) : implicitWidth
+            elide: root.maxLabelWidth > 0 ? Text.ElideRight : Text.ElideNone
             text: root.text
             font.pixelSize: root.fontSize
             font.family: root.textFontFamily

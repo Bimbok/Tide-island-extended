@@ -55,6 +55,8 @@ PanelWindow {
         && shellRootController.screenRecordingActive !== undefined
         ? !!shellRootController.screenRecordingActive
         : false
+    readonly property bool cameraRecordingActive: CameraController ? CameraController.recording : false
+    readonly property string cameraRecordingDuration: CameraController ? CameraController.durationFormatted : ""
     readonly property bool micActive: shellRootController
         && shellRootController.micActive !== undefined
         ? !!shellRootController.micActive
@@ -353,6 +355,7 @@ PanelWindow {
         || islandContainer.clipboardLayerVisible
         || islandContainer.weatherLayerVisible
         || islandContainer.calendarLayerVisible
+        || islandContainer.cameraLayerVisible
         || islandContainer.privacyHudLayerVisible
         || islandContainer.glanceLayerVisible
         || islandContainer.notificationCenterLayerVisible
@@ -368,6 +371,7 @@ PanelWindow {
                 || islandContainer.clipboardLayerVisible
                 || islandContainer.weatherLayerVisible
                 || islandContainer.calendarLayerVisible
+                || islandContainer.cameraLayerVisible
                 || islandContainer.privacyHudLayerVisible
                 || islandContainer.glanceLayerVisible
                 || islandContainer.notificationCenterLayerVisible)
@@ -1078,6 +1082,22 @@ PanelWindow {
             islandContainer.smartRestoreState();
     }
 
+    function toggleCameraWindow() {
+        if (islandContainer.islandState === "camera")
+            islandContainer.smartRestoreState();
+        else
+            islandContainer.showCamera();
+    }
+
+    function showCameraWindow() {
+        islandContainer.showCamera();
+    }
+
+    function closeCameraWindow() {
+        if (islandContainer.islandState === "camera")
+            islandContainer.smartRestoreState();
+    }
+
     function togglePrivacyHudWindow() {
         if (islandContainer.islandState === "privacy_hud")
             islandContainer.smartRestoreState();
@@ -1256,6 +1276,9 @@ PanelWindow {
         case "calendar":
             islandContainer.showCalendar();
             break;
+        case "camera":
+            islandContainer.showCamera();
+            break;
         case "weather":
             islandContainer.showWeather();
             break;
@@ -1420,6 +1443,7 @@ PanelWindow {
             || clipboardLayerVisible
             || weatherLayerVisible
             || calendarLayerVisible
+            || cameraLayerVisible
             || notificationCenterLayerVisible
             || notificationLayerVisible
             || expandedPlayerKeyboardFocusRequested
@@ -1539,6 +1563,7 @@ PanelWindow {
             || islandState === "clipboard"
             || islandState === "weather"
             || islandState === "calendar"
+            || islandState === "camera"
             || islandState === "privacy_hud"
             || islandState === "glance"
         readonly property bool splitShowsProgress: islandState === "split" && osdProgress >= 0
@@ -1597,6 +1622,7 @@ PanelWindow {
         readonly property bool clipboardLayerVisible: !root.overviewVisible && islandState === "clipboard"
         readonly property bool weatherLayerVisible: !root.overviewVisible && islandState === "weather"
         readonly property bool calendarLayerVisible: !root.overviewVisible && islandState === "calendar"
+        readonly property bool cameraLayerVisible: !root.overviewVisible && islandState === "camera"
         readonly property bool privacyHudLayerVisible: !root.overviewVisible && islandState === "privacy_hud"
         readonly property bool glanceLayerVisible: !root.overviewVisible && islandState === "glance"
         readonly property var activePlayer: mediaController.activePlayer
@@ -1906,6 +1932,20 @@ PanelWindow {
                 return;
             case "closeCalendar":
                 if (islandState === "calendar")
+                    smartRestoreState();
+                return;
+            case "toggleCamera":
+                if (islandState === "camera")
+                    smartRestoreState();
+                else
+                    showCamera();
+                return;
+            case "openCamera":
+            case "showCamera":
+                showCamera();
+                return;
+            case "closeCamera":
+                if (islandState === "camera")
                     smartRestoreState();
                 return;
             case "togglePrivacyHud":
@@ -2598,6 +2638,15 @@ PanelWindow {
             stopAutoHideTimer();
         }
 
+        function showCamera() {
+            cancelSideSwipeSettle();
+            abortSideTransientMode();
+            clearTransientCapsule();
+            islandState = "camera";
+            mainCapsule.displayedWidth = mainCapsule.baseTargetWidth;
+            stopAutoHideTimer();
+        }
+
         function showPrivacyHud() {
             cancelSideSwipeSettle();
             abortSideTransientMode();
@@ -2807,6 +2856,8 @@ PanelWindow {
                     return 460;
                 case "calendar":
                     return 420;
+                case "camera":
+                    return 440;
                 case "privacy_hud":
                     return 420;
                 case "glance":
@@ -2844,6 +2895,8 @@ PanelWindow {
                 case "weather":
                 case "calendar":
                     return 340;
+                case "camera":
+                    return 380;
                 case "privacy_hud":
                     return privacyHudLoader.item ? privacyHudLoader.item.contentHeight : 200;
                 case "glance":
@@ -2873,6 +2926,7 @@ PanelWindow {
                 case "clipboard":
                 case "weather":
                 case "calendar":
+                case "camera":
                     return 28;
                 case "privacy_hud":
                 case "glance":
@@ -3280,7 +3334,7 @@ PanelWindow {
                         minimumWidth: 220
                         maximumWidth: Math.max(220, root.width - 48)
                         transitionProgress: islandContainer.swipeTransitionProgress
-                        recordingActive: islandContainer.screenRecordingActive
+                        recordingActive: islandContainer.screenRecordingActive || root.cameraRecordingActive
                         showSecondaryText: islandContainer.workspaceOriginSide !== "left"
                             && islandContainer.splitOriginSide !== "left"
                         showCondition: true
@@ -3311,7 +3365,8 @@ PanelWindow {
                         minimumWidth: 220
                         maximumWidth: Math.max(220, root.width - 48)
                         transitionProgress: islandContainer.rightSwipeProgress
-                        recordingActive: islandContainer.screenRecordingActive
+                        recordingActive: islandContainer.screenRecordingActive || root.cameraRecordingActive
+                        recordingDurationText: root.cameraRecordingActive ? root.cameraRecordingDuration : ""
                         dndActive: root.userConfig.dndEnabled
                         unreadCount: islandContainer.unreadNotificationCount
                         showSecondaryText: islandContainer.workspaceOriginSide !== "right"
@@ -3548,6 +3603,7 @@ PanelWindow {
                         weatherService: root.weatherService
                         onWeatherRequested: islandContainer.showWeather()
                         onCalendarRequested: islandContainer.showCalendar()
+                        onCameraRequested: islandContainer.showCamera()
                         onCloseRequested: islandContainer.smartRestoreState()
                     }
                 }
@@ -3713,6 +3769,29 @@ PanelWindow {
                         textFontFamily: root.textFontFamily
                         heroFontFamily: root.heroFontFamily
                         showCondition: islandContainer.calendarLayerVisible
+                        onCloseRequested: islandContainer.smartRestoreState()
+                    }
+                }
+            }
+
+            Loader {
+                id: cameraLoader
+                anchors.fill: parent
+                active: islandContainer.cameraLayerVisible
+                asynchronous: false
+                visible: islandContainer.cameraLayerVisible
+                onLoaded: {
+                    islandContainer.forceActiveFocus();
+                    if (item)
+                        item.forceActiveFocus();
+                }
+
+                sourceComponent: Component {
+                    CameraLayer {
+                        iconFontFamily: root.iconFontFamily
+                        textFontFamily: root.textFontFamily
+                        heroFontFamily: root.heroFontFamily
+                        showCondition: islandContainer.cameraLayerVisible
                         onCloseRequested: islandContainer.smartRestoreState()
                     }
                 }

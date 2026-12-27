@@ -17,6 +17,8 @@ Scope {
     }
 
     readonly property bool screenRecordingActive: SystemServices.screenRecordingActive
+    readonly property bool cameraRecordingActive: CameraController ? CameraController.recording : false
+    readonly property string cameraRecordingDuration: CameraController ? CameraController.durationFormatted : ""
     readonly property bool micActive: SystemServices.micActive
     readonly property bool cameraActive: SystemServices.cameraActive
     readonly property bool privacyActive: SystemServices.privacyActive
@@ -519,6 +521,22 @@ Scope {
             shellRoot.forFocusedWindow((window) => window.closeCalendarWindow ? window.closeCalendarWindow() : window.toggleCalendarWindow());
         }
 
+        function toggleCamera() {
+            shellRoot.forFocusedWindow((window) => window.toggleCameraWindow());
+        }
+
+        function showCamera() {
+            shellRoot.forFocusedWindow((window) => window.showCameraWindow ? window.showCameraWindow() : window.toggleCameraWindow());
+        }
+
+        function openCamera() {
+            shellRoot.forFocusedWindow((window) => window.showCameraWindow ? window.showCameraWindow() : window.toggleCameraWindow());
+        }
+
+        function closeCamera() {
+            shellRoot.forFocusedWindow((window) => window.closeCameraWindow ? window.closeCameraWindow() : window.toggleCameraWindow());
+        }
+
         function togglePrivacy() {
             shellRoot.forFocusedWindow((window) => window.togglePrivacyHudWindow());
         }
@@ -646,6 +664,46 @@ Scope {
 
         function close() {
             shellRoot.forFocusedWindow((window) => window.closeCalendarWindow ? window.closeCalendarWindow() : window.toggleCalendarWindow());
+        }
+    }
+
+    IpcHandler {
+        target: "camera"
+
+        function toggle() {
+            shellRoot.forFocusedWindow((window) => window.toggleCameraWindow());
+        }
+
+        function show() {
+            shellRoot.forFocusedWindow((window) => window.showCameraWindow ? window.showCameraWindow() : window.toggleCameraWindow());
+        }
+
+        function open() {
+            shellRoot.forFocusedWindow((window) => window.showCameraWindow ? window.showCameraWindow() : window.toggleCameraWindow());
+        }
+
+        function close() {
+            shellRoot.forFocusedWindow((window) => window.closeCameraWindow ? window.closeCameraWindow() : window.toggleCameraWindow());
+        }
+
+        function capturePhoto() {
+            if (CameraController)
+                CameraController.capturePhoto();
+        }
+
+        function toggleRecording() {
+            if (CameraController)
+                CameraController.toggleRecording();
+        }
+
+        function stopRecording() {
+            if (CameraController)
+                CameraController.stopRecording();
+        }
+
+        function toggleMic() {
+            if (CameraController)
+                CameraController.toggleMic();
         }
     }
 

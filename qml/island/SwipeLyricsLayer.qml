@@ -20,6 +20,7 @@ Item {
     property bool showCondition: false
     property bool showSecondaryText: true
     property bool recordingActive: false
+    property string recordingDurationText: ""
     property bool dndActive: false
     property int unreadCount: 0
     property bool cavaEnabled: activeConfig && activeConfig.lyricsCavaEnabled !== undefined ? activeConfig.lyricsCavaEnabled : true
@@ -314,6 +315,8 @@ Item {
             && root.timeText !== ""
             && root.clampedProgress < 0.001
         contentOpacity: 1 - root.clampedProgress
+        durationText: root.recordingDurationText
+        textFontFamily: root.textFontFamily
         x: root.timeRecordingDotX
         anchors.verticalCenter: parent.verticalCenter
     }

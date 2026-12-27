@@ -16,6 +16,7 @@ Item {
     signal requestNotification(string appName, string summary, string body)
     signal weatherRequested()
     signal calendarRequested()
+    signal cameraRequested()
     signal closeRequested()
 
     readonly property var userConfig: UserConfig
@@ -2299,12 +2300,21 @@ Item {
                 MatteSurface {
                     anchors.fill: parent
                     radius: parent.radius
-                    hovered: focusButtonMouse.containsMouse || nightLightButtonMouse.containsMouse
-                    pressed: focusButtonMouse.pressed || nightLightButtonMouse.pressed
+                    hovered: focusButtonMouse.containsMouse || nightLightButtonMouse.containsMouse || cameraButtonMouse.containsMouse
+                    pressed: focusButtonMouse.pressed || nightLightButtonMouse.pressed || cameraButtonMouse.pressed
                 }
 
                 Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    x: parent.width / 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: parent.height - 34
+                    radius: 1
+                    color: StyleTokens.withAlpha(StyleTokens.track, 0.4)
+                }
+
+                Rectangle {
+                    x: (parent.width * 2) / 3
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
                     height: parent.height - 34
@@ -2317,7 +2327,7 @@ Item {
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: parent.width / 2
+                    width: parent.width / 3
                     property real slashProgress: controlCenter.focusEnabled ? 1 : 0
                     property color iconColor: controlCenter.focusEnabled ? cardAccent : StyleTokens.textSecondary
 
@@ -2387,10 +2397,10 @@ Item {
 
                 Item {
                     id: nightLightButton
-                    anchors.right: parent.right
+                    x: parent.width / 3
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: parent.width / 2
+                    width: parent.width / 3
 
                     MouseArea {
                         id: nightLightButtonMouse
@@ -2454,7 +2464,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: quickTogglesCard.toggleLabelTop
                         width: parent.width
-                        text: "Night mode"
+                        text: "Night"
                         color: controlCenter.nightLightEnabled ? cardAccent : StyleTokens.textMuted
                         horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: 10
@@ -2462,6 +2472,78 @@ Item {
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                         opacity: controlCenter.nightLightBusy ? 0.5 : 1.0
+                    }
+                }
+
+                Item {
+                    id: cameraButton
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: parent.width / 3
+
+                    readonly property bool isRecording: CameraController ? CameraController.recording : false
+                    readonly property bool isActive: CameraController ? CameraController.active : false
+
+                    MouseArea {
+                        id: cameraButtonMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: controlCenter.cameraRequested()
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        radius: 16
+                        color: cameraButtonMouse.containsMouse ? StyleTokens.withAlpha(StyleTokens.track, 0.3) : StyleTokens.clearBlack
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: StyleTokens.durationFast
+                            }
+                        }
+                    }
+
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: quickTogglesCard.toggleIconTop
+                        width: parent.width
+                        height: quickTogglesCard.toggleIconBoxHeight
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "\uf030"
+                            color: cameraButton.isRecording
+                                ? StyleTokens.danger
+                                : (cameraButton.isActive ? cardAccent : StyleTokens.textSecondary)
+                            font.pixelSize: 20
+                            font.family: iconFontFamily
+                            scale: cameraButtonMouse.pressed ? 0.94 : 1.0
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: quickTogglesCard.toggleLabelTop
+                        width: parent.width
+                        text: cameraButton.isRecording ? "Rec" : "Camera"
+                        color: cameraButton.isRecording
+                            ? StyleTokens.danger
+                            : (cameraButton.isActive ? cardAccent : StyleTokens.textMuted)
+                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: 10
+                        font.family: textFontFamily
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
                     }
                 }
             }
