@@ -36,6 +36,9 @@ FocusScope {
     property bool wallpapersLoaded: false
     property string activeWallpaper: ""
     property string latestAppliedWallpaper: ""
+    property string queuedWallpaperPath: ""
+    property bool queuedWallpaperUseCustom: false
+
     property bool acceptingScanResults: false
     property bool closeAfterApply: false
     property bool releasingResources: false
@@ -149,17 +152,31 @@ FocusScope {
         + "    os.replace(tmp,index_path)\n"
         + "except Exception:\n"
         + "    pass\n"
+
     readonly property string applyScript: "import os,shutil,subprocess,sys\n"
-        + "source,target,transition,step,duration,fps,angle,pos,bezier,wave,invert_y,pywal_enabled=sys.argv[1:13]\n"
+        + "source,target,wallpaper_dir,transition,step,duration,fps,angle,pos,bezier,wave,invert_y,pywal_enabled=sys.argv[1:14]\n"
         + "if not source:\n"
         + "    sys.exit(2)\n"
         + "applied=source\n"
         + "if target:\n"
         + "    target=os.path.expanduser(target)\n"
-        + "    if os.path.realpath(source) != os.path.realpath(target):\n"
-        + "        os.makedirs(os.path.dirname(target) or '.',exist_ok=True)\n"
-        + "        shutil.copy2(source,target)\n"
-        + "    applied=target\n"
+        + "    src_real=os.path.realpath(source)\n"
+        + "    tgt_real=os.path.realpath(target)\n"
+        + "    lib_real=os.path.realpath(os.path.expanduser(wallpaper_dir)) if wallpaper_dir else ''\n"
+        + "    inside_lib=bool(lib_real) and os.path.commonpath([lib_real,tgt_real])==lib_real\n"
+        + "    if src_real != tgt_real and not inside_lib and not os.path.exists(tgt_real):\n"
+        + "        tgt_dir=os.path.dirname(tgt_real) or '.'\n"
+        + "        os.makedirs(tgt_dir,exist_ok=True)\n"
+        + "        tmp_path=os.path.join(tgt_dir,'.'+os.path.basename(tgt_real)+'.tmp.'+str(os.getpid()))\n"
+        + "        shutil.copy2(src_real,tmp_path)\n"
+        + "        os.replace(tmp_path,tgt_real)\n"
+        + "        applied=tgt_real\n"
+        + "    elif src_real == tgt_real:\n"
+        + "        applied=tgt_real\n"
+        + "    state_path = os.path.expanduser(\"~/.local/state/tide-island/last_wallpaper\")\n"
+        + "    os.makedirs(os.path.dirname(state_path), exist_ok=True)\n"
+        + "    with open(state_path, \"w\", encoding=\"utf-8\") as sf:\n"
+        + "        sf.write(applied)\n"
         + "backend='awww' if shutil.which('awww') else ('swww' if shutil.which('swww') else None)\n"
         + "if not backend:\n"
         + "    print(\"Neither 'awww' nor 'swww' was found in PATH.\",file=sys.stderr)\n"
@@ -168,12 +185,19 @@ FocusScope {
         + "if invert_y == 'true':\n"
         + "    cmd.append('--invert-y')\n"
         + "result=subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+        + "if result.returncode == 0:\n"
+        + "    if not shutil.which('matugen'):\n"
+        + "        print(\"The 'matugen' command was not found in PATH.\",file=sys.stderr)\n"
+        + "        sys.exit(127)\n"
+        + "    result=subprocess.run(['matugen','image','--prefer','lightness',applied],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
         + "if result.returncode == 0 and pywal_enabled == 'true':\n"
         + "    if not shutil.which('wal'):\n"
         + "        print(\"Pywal is enabled, but the 'wal' command was not found in PATH.\",file=sys.stderr)\n"
         + "        sys.exit(127)\n"
         + "    result=subprocess.run(['wal','-n','-q','-i',source])\n"
         + "sys.exit(result.returncode)\n"
+
+
 
     readonly property var transitionTypes: ["none", "simple", "fade", "left", "right", "top", "bottom", "wipe", "wave", "grow", "center", "any", "outer", "random"]
     readonly property string configuredTransitionType: validTransitionType(userConfig.wallpaperTransitionType)
@@ -245,6 +269,9 @@ FocusScope {
         filteredWallpapers.clear();
         filteredIndexByPath = ({});
         releasingResources = false;
+
+        queuedWallpaperPath = "";
+        queuedWallpaperUseCustom = false;
     }
 
     function localPath(value) {
@@ -423,19 +450,27 @@ FocusScope {
         id: allWallpapers
     }
 
+    
     function applyWallpaper(filePath) {
-        const targetPath = root.targetWallpaperPath;
-        const commandText = root.customCommand.trim();
-        const useCustomCommand = root.customCommandEnabled && commandText.length > 0;
         if (filePath === "")
             return;
+        const commandText = root.customCommand.trim();
+        const useCustomCommand = root.customCommandEnabled && commandText.length > 0;
         latestAppliedWallpaper = filePath;
         wallpaperApplied(filePath);
         closeAfterApply = true;
-        if (applyProcess.running)
-            applyProcess.running = false;
-        if (customApplyProcess.running)
-            customApplyProcess.running = false;
+
+        if (applyProcess.running || customApplyProcess.running) {
+            queuedWallpaperPath = filePath;
+            queuedWallpaperUseCustom = useCustomCommand;
+            return;
+        }
+
+        launchApply(filePath, useCustomCommand);
+    }
+
+    function launchApply(filePath, useCustomCommand) {
+        const targetPath = root.targetWallpaperPath;
         if (useCustomCommand) {
             customApplyProcess.wallpaperPath = filePath;
             customApplyProcess.targetPath = targetPath;
@@ -448,6 +483,7 @@ FocusScope {
         applyProcess.transitionType = configuredTransitionType;
         applyProcess.running = true;
     }
+
 
     Process {
         id: scanProcess
@@ -515,6 +551,7 @@ FocusScope {
             "python3", "-c", root.applyScript,
             wallpaperPath,
             targetPath,
+            root.wallpaperDir,
             transitionType,
             String(root.transitionStep),
             String(root.transitionDuration),
@@ -530,6 +567,14 @@ FocusScope {
             running = false;
             if (exitCode === 0)
                 root.wallpaperApplySucceeded(wallpaperPath);
+            if (root.queuedWallpaperPath !== "") {
+                const nextPath = root.queuedWallpaperPath;
+                const nextCustom = root.queuedWallpaperUseCustom;
+                root.queuedWallpaperPath = "";
+                root.queuedWallpaperUseCustom = false;
+                root.launchApply(nextPath, nextCustom);
+                return;
+            }
             if (root.closeAfterApply) {
                 root.closeAfterApply = false;
                 root.closeRequested();
@@ -552,6 +597,14 @@ FocusScope {
             running = false;
             if (exitCode === 0)
                 root.wallpaperApplySucceeded(wallpaperPath);
+            if (root.queuedWallpaperPath !== "") {
+                const nextPath = root.queuedWallpaperPath;
+                const nextCustom = root.queuedWallpaperUseCustom;
+                root.queuedWallpaperPath = "";
+                root.queuedWallpaperUseCustom = false;
+                root.launchApply(nextPath, nextCustom);
+                return;
+            }
             if (root.closeAfterApply) {
                 root.closeAfterApply = false;
                 root.closeRequested();
