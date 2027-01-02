@@ -36,6 +36,9 @@ FocusScope {
     property bool wallpapersLoaded: false
     property string activeWallpaper: ""
     property string latestAppliedWallpaper: ""
+    property string queuedWallpaperPath: ""
+    property bool queuedWallpaperUseCustom: false
+
     property bool acceptingScanResults: false
     property bool closeAfterApply: false
     property bool releasingResources: false
@@ -156,9 +159,14 @@ FocusScope {
         + "applied=source\n"
         + "if target:\n"
         + "    target=os.path.expanduser(target)\n"
-        + "    if os.path.realpath(source) != os.path.realpath(target):\n"
-        + "        os.makedirs(os.path.dirname(target) or '.',exist_ok=True)\n"
-        + "        shutil.copy2(source,target)\n"
+        + "    src_real=os.path.realpath(source)\n"
+        + "    tgt_real=os.path.realpath(target)\n"
+        + "    if src_real != tgt_real:\n"
+        + "        tgt_dir=os.path.dirname(tgt_real) or '.'\n"
+        + "        os.makedirs(tgt_dir,exist_ok=True)\n"
+        + "        tmp_path=os.path.join(tgt_dir,'.'+os.path.basename(tgt_real)+'.tmp.'+str(os.getpid()))\n"
+        + "        shutil.copy2(src_real,tmp_path)\n"
+        + "        os.replace(tmp_path,tgt_real)\n"
         + "    applied=target\n"
         + "backend='awww' if shutil.which('awww') else ('swww' if shutil.which('swww') else None)\n"
         + "if not backend:\n"
@@ -245,6 +253,9 @@ FocusScope {
         filteredWallpapers.clear();
         filteredIndexByPath = ({});
         releasingResources = false;
+
+        queuedWallpaperPath = "";
+        queuedWallpaperUseCustom = false;
     }
 
     function localPath(value) {
@@ -424,18 +435,25 @@ FocusScope {
     }
 
     function applyWallpaper(filePath) {
-        const targetPath = root.targetWallpaperPath;
-        const commandText = root.customCommand.trim();
-        const useCustomCommand = root.customCommandEnabled && commandText.length > 0;
         if (filePath === "")
             return;
+        const commandText = root.customCommand.trim();
+        const useCustomCommand = root.customCommandEnabled && commandText.length > 0;
         latestAppliedWallpaper = filePath;
         wallpaperApplied(filePath);
         closeAfterApply = true;
-        if (applyProcess.running)
-            applyProcess.running = false;
-        if (customApplyProcess.running)
-            customApplyProcess.running = false;
+
+        if (applyProcess.running || customApplyProcess.running) {
+            queuedWallpaperPath = filePath;
+            queuedWallpaperUseCustom = useCustomCommand;
+            return;
+        }
+
+        launchApply(filePath, useCustomCommand);
+    }
+
+    function launchApply(filePath, useCustomCommand) {
+        const targetPath = root.targetWallpaperPath;
         if (useCustomCommand) {
             customApplyProcess.wallpaperPath = filePath;
             customApplyProcess.targetPath = targetPath;
@@ -447,6 +465,18 @@ FocusScope {
         applyProcess.targetPath = targetPath;
         applyProcess.transitionType = configuredTransitionType;
         applyProcess.running = true;
+    }
+
+    function drainQueuedWallpaper() {
+        if (root.queuedWallpaperPath === "")
+            return false;
+
+        const nextPath = root.queuedWallpaperPath;
+        const nextCustom = root.queuedWallpaperUseCustom;
+        root.queuedWallpaperPath = "";
+        root.queuedWallpaperUseCustom = false;
+        root.launchApply(nextPath, nextCustom);
+        return true;
     }
 
     Process {
@@ -530,6 +560,8 @@ FocusScope {
             running = false;
             if (exitCode === 0)
                 root.wallpaperApplySucceeded(wallpaperPath);
+            if (root.drainQueuedWallpaper())
+                return;
             if (root.closeAfterApply) {
                 root.closeAfterApply = false;
                 root.closeRequested();
@@ -552,6 +584,8 @@ FocusScope {
             running = false;
             if (exitCode === 0)
                 root.wallpaperApplySucceeded(wallpaperPath);
+            if (root.drainQueuedWallpaper())
+                return;
             if (root.closeAfterApply) {
                 root.closeAfterApply = false;
                 root.closeRequested();
